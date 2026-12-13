@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gresources>
+  <gresource prefix="/com/vknxworks/RideCtrl">
+    <file alias="style.css">style.css</file>
+    <file alias="theme-light.css">theme-light.css</file>
+    <file alias="theme-dark.css">theme-dark.css</file>
+    <file alias="icons/scalable/actions/ridectrl-bug-symbolic.svg">icons/scalable/actions/ridectrl-bug-symbolic.svg</file>
+    <file alias="icons/scalable/actions/ridectrl-chart-symbolic.svg">icons/scalable/actions/ridectrl-chart-symbolic.svg</file>
+    <file alias="icons/scalable/actions/ridectrl-code-symbolic.svg">icons/scalable/actions/ridectrl-code-symbolic.svg</file>
+    <file alias="icons/scalable/actions/ridectrl-fuel-symbolic.svg">icons/scalable/actions/ridectrl-fuel-symbolic.svg</file>
+    <file alias="icons/scalable/actions/ridectrl-gavel-symbolic.svg">icons/scalable/actions/ridectrl-gavel-symbolic.svg</file>
+    <file alias="icons/scalable/actions/ridectrl-heart-symbolic.svg">icons/scalable/actions/ridectrl-heart-symbolic.svg</file>
+    <file alias="icons/scalable/actions/ridectrl-money-symbolic.svg">icons/scalable/actions/ridectrl-money-symbolic.svg</file>
+    <file alias="icons/scalable/actions/ridectrl-notes-symbolic.svg">icons/scalable/actions/ridectrl-notes-symbolic.svg</file>
+    <file alias="icons/scalable/actions/ridectrl-pdf-symbolic.svg">icons/scalable/actions/ridectrl-pdf-symbolic.svg</file>
+    <file alias="icons/scalable/actions/ridectrl-additem-symbolic.svg">icons/scalable/actions/ridectrl-additem-symbolic.svg</file>
+    <file alias="icons/scalable/actions/ridectrl-route-symbolic.svg">icons/scalable/actions/ridectrl-route-symbolic.svg</file>
+    <file alias="icons/scalable/actions/ridectrl-ruler-symbolic.svg">icons/scalable/actions/ridectrl-ruler-symbolic.svg</file>
+    <file alias="icons/scalable/actions/ridectrl-scooter-symbolic.svg">icons/scalable/actions/ridectrl-scooter-symbolic.svg</file>
+    <file alias="icons/scalable/actions/ridectrl-speed-symbolic.svg">icons/scalable/actions/ridectrl-speed-symbolic.svg</file>
+    <file alias="icons/scalable/actions/ridectrl-swap-symbolic.svg">icons/scalable/actions/ridectrl-swap-symbolic.svg</file>
+    <file alias="icons/scalable/actions/ridectrl-thermo-symbolic.svg">icons/scalable/actions/ridectrl-thermo-symbolic.svg</file>
+    <file alias="icons/scalable/actions/ridectrl-tune-symbolic.svg">icons/scalable/actions/ridectrl-tune-symbolic.svg</file>
+    <file alias="icons/scalable/actions/ridectrl-tyre-symbolic.svg">icons/scalable/actions/ridectrl-tyre-symbolic.svg</file>
+    <file alias="icons/scalable/actions/ridectrl-wrench-symbolic.svg">icons/scalable/actions/ridectrl-wrench-symbolic.svg</file>
+  </gresource>
+</gresources>

@@ -1,0 +1,91 @@
+/* Ctrl series look (VKNXWorks), from the Android app's Theme.kt. Colours come from theme-light.css / theme-dark.css. */
+/* Shapes: cards 22, hero 30, controls 14-16. */
+.card, list.boxed-list, .boxed-list { border-radius: 22px; }
+button:not(.circular):not(.flat):not(.pill):not(.chip) { border-radius: 14px; }
+entry, .entry { border-radius: 14px; }
+.dim-label, .caption-muted { color: var(--ctrl-muted); opacity: 1; }
+/* The floating tab bar: flat glass (92%) with a hairline border, no blur or shadow. */
+.ctrl-tabbar {
+  margin: 0 20px 14px 20px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--card-bg-color) 92%, transparent);
+  border: 1px solid var(--ctrl-border);
+  box-shadow: none;
+}
+.ctrl-tabbar viewswitcher button { border-radius: 999px; }
+.ctrl-tabbar viewswitcher button:checked { background: var(--accent-bg-color); color: var(--accent-fg-color); }
+.tab-content > viewport > clamp > box { margin-bottom: 96px; }
+
+/* RideCtrl */
+.wordmark { font-weight: 600; font-size: 14px; color: var(--ctrl-muted); margin-left: 8px; }
+.tab-title { font-size: 26px; font-weight: 600; }
+.ctrl-label { font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace; font-weight: 700; font-size: 11px; letter-spacing: 1px; color: var(--ctrl-muted); }
+.mono { font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace; font-size: 12px; }
+.mono-strong { font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace; font-size: 12px; font-weight: 700; }
+.accent { color: var(--accent-color); }
+.warning-text { color: var(--ctrl-warning); }
+.caption-heading { font-size: 12px; font-weight: 600; }
+.profile-button { min-width: 44px; min-height: 44px; padding: 0; border-radius: 14px; background: var(--card-bg-color); border: 1px solid var(--ctrl-border); }
+.profile-badge { min-width: 10px; min-height: 10px; border-radius: 4px; background: var(--accent-bg-color); margin: 2px; }
+.accent-button { background: var(--accent-bg-color); color: var(--accent-fg-color); min-height: 48px; font-weight: 600; }
+.accent-button:disabled { background: var(--ctrl-raised); color: var(--ctrl-muted); }
+.outline-button { background: var(--card-bg-color); border: 1px solid var(--ctrl-border); min-height: 44px; font-weight: 600; }
+.danger-icon { color: var(--error-color); }
+.square-button { min-width: 44px; min-height: 44px; padding: 0; background: transparent; border: 1px solid var(--ctrl-border); }
+.square-button:disabled { opacity: 0.4; }
+.warning-card { background: var(--card-bg-color); border: 1px solid color-mix(in srgb, var(--ctrl-warning) 45%, transparent); border-radius: 16px; padding: 12px 14px; }
+.warning-icon { color: var(--ctrl-warning); }
+.message-tile { min-width: 72px; min-height: 72px; border-radius: 24px; background: var(--card-bg-color); border: 1px solid var(--ctrl-border); }
+.avatar-tile { border-radius: 22px; background: var(--accent-bg-color); color: var(--accent-fg-color); min-width: 68px; min-height: 68px; }
+.footer-badges { font-weight: 700; font-size: 0.75em; letter-spacing: 1.5px; color: var(--ctrl-muted); }
+/* Cards, stats and rows */
+.ctrl-card { background: var(--card-bg-color); border-radius: 22px; padding: 16px; }
+button.card-button { padding: 16px; font-weight: normal; border-radius: 22px; }
+button.card-button:hover { background: color-mix(in srgb, var(--card-bg-color) 92%, var(--window-fg-color)); }
+.stat-tile { padding: 14px 16px; }
+.stat-value { font-size: 19px; font-weight: 600; font-feature-settings: "tnum"; }
+.status-text { color: var(--accent-color); }
+.status-dot { min-width: 8px; min-height: 8px; border-radius: 2px; background: var(--accent-bg-color); }
+.status-tag.warning .status-text { color: var(--ctrl-warning); }
+.status-tag.warning .status-dot { background: var(--ctrl-warning); }
+.status-tag.error .status-text { color: var(--error-color); }
+.status-tag.error .status-dot { background: var(--error-color); }
+.status-tag.inactive .status-text { color: var(--ctrl-muted); }
+.status-tag.inactive .status-dot { background: var(--ctrl-muted); }
+.row-value { font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace; font-size: 12px; font-weight: 600; }
+.hero-card { padding: 8px 4px; }
+button.hero-button { padding: 0; font-weight: normal; border-radius: 22px; }
+.readout { font-size: 30px; font-weight: 600; letter-spacing: -1px; font-feature-settings: "tnum"; }
+.ring-hero { padding: 10px 8px; }
+button.ring-button { padding: 0; font-weight: normal; border-radius: 28px; }
+.hero-line { font-size: 17px; margin-top: 4px; }
+.chart { color: var(--accent-color); }
+.chart.chart-fill { color: var(--accent-bg-color); }
+.quick-tile { min-width: 52px; min-height: 52px; border-radius: 16px; background: var(--card-bg-color); border: 1px solid var(--ctrl-border); }
+button.quick-add { padding: 6px 2px; font-weight: normal; }
+/* Forms */
+.field { background: var(--card-bg-color); border: 1px solid var(--ctrl-border); border-radius: 16px; padding: 8px 14px; min-height: 44px; }
+.field-label { font-size: 12px; color: var(--ctrl-muted); }
+.field-value { font-size: 16px; }
+entry.field-entry { background: transparent; box-shadow: none; outline: none; padding: 2px 0; min-height: 28px; font-size: 16px; }
+textview.field-text, textview.field-text text { background: transparent; font-size: 16px; }
+.field-hint { font-size: 16px; }
+button.picker { font-weight: normal; padding: 8px 14px; }
+button.picker:hover { background: color-mix(in srgb, var(--card-bg-color) 92%, var(--window-fg-color)); }
+/* Photos */
+.photo-thumb { border-radius: 16px; background: var(--ctrl-raised); }
+button.thumb-button { padding: 0; border-radius: 16px; }
+button.photo-button { border-radius: 16px; background: var(--card-bg-color); border: 1px solid var(--ctrl-border); padding: 6px; font-weight: normal; }
+.photo-viewer { background: #000; }
+.camera-view { background: #000; }
+button.shutter { min-width: 76px; min-height: 76px; border-radius: 999px; background: var(--accent-bg-color); color: var(--accent-fg-color); padding: 0; }
+/* The premix calculator, made for the pump */
+button.preset { min-height: 64px; font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace; font-size: 22px; font-weight: 700; background: var(--card-bg-color); border: 1px solid var(--ctrl-border); border-radius: 16px; }
+button.preset.on { background: var(--accent-bg-color); color: var(--accent-fg-color); border-color: var(--accent-bg-color); }
+entry.big-field { background: transparent; box-shadow: none; outline: none; font-size: 30px; font-weight: 600; min-height: 48px; }
+.premix-result { font-size: 64px; font-weight: 600; letter-spacing: -2px; font-feature-settings: "tnum"; }
+/* The app lock */
+.lock-badge { border-radius: 24px; background: var(--accent-bg-color); color: var(--accent-fg-color); min-width: 72px; min-height: 72px; }
+.brand { font-weight: 700; font-size: 0.75em; letter-spacing: 2px; color: var(--ctrl-muted); }
+.pin-dots { font-size: 28px; letter-spacing: 8px; }
+.pin-key { min-width: 72px; min-height: 56px; font-size: 22px; border-radius: 999px; }

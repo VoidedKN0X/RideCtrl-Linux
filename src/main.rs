@@ -1,0 +1,117 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! RideCtrl for Linux phones: an offline maintenance, fuel and mod log for your scooter, motorbike
+//! or car, on GTK4/libadwaita. It never goes online.
+
+mod app;
+mod bg;
+mod camera;
+mod data;
+mod events;
+mod i18n;
+mod pdf;
+mod rt;
+mod theme;
+mod ui;
+
+use adw::prelude::*;
+use gtk::{gio, glib};
+
+pub const APP_ID: &str = "com.vknxworks.RideCtrl";
+
+fn main() -> glib::ExitCode {
+    let _ = rt::rt();
+    gio::resources_register_include!("ridectrl.gresource").expect("bundled resources");
+    let app = adw::Application::builder().application_id(APP_ID).flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE).build();
+    app.connect_startup(|app| {
+        app::set(app);
+        events::init();
+        if let Some(display) = gtk::gdk::Display::default() {
+            gtk::IconTheme::for_display(&display).add_resource_path("/com/vknxworks/RideCtrl/icons");
+        }
+        let s = data::settings::load();
+        theme::init("/com/vknxworks/RideCtrl", &s.theme);
+        theme::set_options(s.system_accent, s.reduce_transparency);
+        install_actions(app);
+        // Kept running from the start while reminders or automatic backups need it (--background).
+        bg::update();
+        // The logs are read on a worker thread (the keyring may take a moment).
+        rt::spawn(data::store::open, |_| {
+            events::emit(events::Event::Data);
+            bg::start();
+            if let Some(w) = ui::window::Window::current() {
+                w.data_ready();
+            }
+            // Photos nothing refers to any more go; photos from before encryption are sealed now.
+            // Never with logs that couldn't be opened: the photos must survive for a restore.
+            if !data::store::unreadable() {
+                let d = data::store::data();
+                std::thread::spawn(move || {
+                    if !d.vehicles.is_empty() {
+                        data::photos::sweep(&d.photo_names());
+                    }
+                    data::photos::seal_all();
+                });
+            }
+        });
+    });
+    // The .desktop actions (Android's app shortcuts): ridectrl --shortcut fuel|premix|temp.
+    app.connect_command_line(|app, cl| {
+        let args: Vec<String> = cl.arguments().iter().skip(1).map(|a| a.to_string_lossy().to_string()).collect();
+        if args.iter().any(|a| a == "--help" || a == "-h") {
+            cl.print_literal("Usage: ridectrl [--shortcut fuel|premix|temp | --background]\n\n  --shortcut fuel     add fuel for the main vehicle\n  --shortcut premix   open the premix calculator\n  --shortcut temp     add a temperature reading for the main vehicle\n  --background        start without a window (reminders and automatic backups)\n");
+            return glib::ExitCode::SUCCESS;
+        }
+        let background = args.iter().any(|a| a == "--background");
+        let shortcut = args.iter().position(|a| a == "--shortcut").and_then(|i| args.get(i + 1).cloned());
+        activate(app, !background || shortcut.is_some(), shortcut);
+        glib::ExitCode::SUCCESS
+    });
+    app.connect_shutdown(|_| data::store::flush());
+    let args: Vec<String> = std::env::args().collect();
+    app.run_with_args(&args)
+}
+
+fn activate(app: &adw::Application, show: bool, action: Option<String>) {
+    let w = match ui::window::Window::current() {
+        Some(w) => w,
+        None if !show => return,
+        None => {
+            let w = ui::window::Window::new(app);
+            w.start();
+            w
+        }
+    };
+    if show {
+        w.present();
+    }
+    if let Some(a) = action {
+        w.open_action(&a);
+    }
+}
+
+fn install_actions(app: &adw::Application) {
+    let quit = gio::SimpleAction::new("quit", None);
+    quit.connect_activate(|_, _| {
+        if let Some(a) = app::get() {
+            a.quit();
+        }
+    });
+    app.add_action(&quit);
+    app.set_accels_for_action("app.quit", &["<Ctrl>q"]);
+    let show = gio::SimpleAction::new("show", None);
+    show.connect_activate(|_, _| {
+        if let Some(a) = app::get() {
+            activate(&a, true, None);
+        }
+    });
+    app.add_action(&show);
+    // A reminder was tapped: "maintenance:<vehicle>" or "docs:<vehicle>".
+    let open = gio::SimpleAction::new("open-action", Some(glib::VariantTy::STRING));
+    open.connect_activate(|_, v| {
+        let Some(a) = v.and_then(|v| v.get::<String>()) else { return };
+        if let Some(app) = app::get() {
+            activate(&app, true, Some(a));
+        }
+    });
+    app.add_action(&open);
+}

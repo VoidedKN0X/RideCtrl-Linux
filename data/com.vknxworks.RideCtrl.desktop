@@ -1,0 +1,26 @@
+[Desktop Entry]
+Type=Application
+Name=RideCtrl
+GenericName=Vehicle log
+Comment=Offline maintenance, fuel and mod log for your vehicles
+Exec=ridectrl
+Icon=com.vknxworks.RideCtrl
+Terminal=false
+Categories=Utility;GTK;
+Keywords=Scooter;Motorbike;Car;Fuel;Maintenance;Service;Premix;Mods;Tyres;Log;
+StartupNotify=true
+SingleMainWindow=true
+X-Purism-FormFactor=Workstation;Mobile;
+Actions=fuel;premix;temp;
+
+[Desktop Action fuel]
+Name=Add fuel
+Exec=ridectrl --shortcut fuel
+
+[Desktop Action premix]
+Name=Premix
+Exec=ridectrl --shortcut premix
+
+[Desktop Action temp]
+Name=Temp reading
+Exec=ridectrl --shortcut temp
