@@ -113,9 +113,11 @@ pub fn page(win: &Window) -> adw::NavigationPage {
 
     // A close button and a mono PROFILE label, like every Ctrl app's profile page.
     let tv = adw::ToolbarView::new();
-    let hb = adw::HeaderBar::new();
-    hb.set_title_widget(Some(&ctrl_label(t("Profile"))));
-    tv.add_top_bar(&hb);
+    let bar = BackBar::with_icon("", "window-close-symbolic", t("Close"));
+    let head = ctrl_label(t("Profile"));
+    head.set_xalign(0.5);
+    bar.hb.set_title_widget(Some(&head));
+    tv.add_top_bar(&bar.hb);
     tv.set_content(Some(&scrolled(&col)));
     adw::NavigationPage::builder().title(t("You")).tag("you").child(&tv).build()
 }

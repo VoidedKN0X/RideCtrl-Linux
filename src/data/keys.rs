@@ -28,7 +28,7 @@ fn block<T: Send + 'static>(fut: impl std::future::Future<Output = T> + Send + '
 }
 
 fn attrs() -> HashMap<&'static str, String> {
-    HashMap::from([("application", crate::APP_ID.to_string()), ("kind", "data-key".to_string())])
+    HashMap::from([("application", crate::app_id().to_string()), ("kind", "data-key".to_string())])
 }
 
 enum Found {

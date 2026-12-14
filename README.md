@@ -2,7 +2,7 @@
 
 A native GTK4/libadwaita version of [RideCtrl](https://github.com/VoidedKN0X/RideCtrl), the
 offline maintenance, fuel and mod log for your scooter, motorbike or car, for Linux phones
-(postmarketOS/Alpine, Phosh). Written in Rust with the Ctrl series look of the Android app. No
+(postmarketOS/Alpine, Phosh). Written in Rust with the Android app's Ctrl Tonal look. No
 Android runtime, no emulation, no web view. It never goes online.
 
 ## Install on your phone (postmarketOS / Alpine, aarch64)
@@ -86,9 +86,18 @@ Everything RideCtrl for Android does, on a Linux phone:
   needed after a restart and at least every 72 hours), a wait after 5 wrong PINs that doubles up to
   15 minutes and survives restarts, "Lock again" as soon as you leave or after 1, 5, 15 or 60
   minutes or only at restart, and "Forgot PIN?" (deletes everything and turns the lock off).
-- **Ctrl look**: the floating glass tab bar, System/Light/Dark/Black themes, colour from the
-  system accent, reduce transparency, a tablet layout, and English, Dutch, French and German
-  following the phone's language.
+- **Ctrl Tonal look**, as in RideCtrl 0.14 for Android: every screen built from deep tones of one
+  colour family (soft light ones in light mode), cards and settings lists as solid rounded blocks one
+  tone above the background with icons in small tiles, the Pulse ring on the Garage (filling up, with
+  a soft glow), and the floating pill tab bar (see-through in the bar tone; the selected tab on a soft
+  accent pill with its name). Dark and light follow Phosh's dark-style setting or your choice
+  (System, Light, Dark, Black). **Colour from wallpaper** (on by default) takes the tones from the
+  phone's accent colour, otherwise from RideCtrl's indigo; **Reduce transparency** makes the tab bar
+  solid. Switches and tabs tick through feedbackd. System fonts only (the phone's monospace font for
+  numbers and labels). A tablet layout, and English, Dutch, French and German following the
+  phone's language.
+- **Hidden easter eggs**: vehicles past 10,000 km get a "10,000 km club" badge under the odometer,
+  two-strokes a "Two-stroke hero" one.
 
 Photos come from the file chooser (**Gallery**) or the phone's camera inside RideCtrl
 (**Camera**); they're turned upright, downscaled to at most 2560 px and stored as JPEG.
@@ -109,6 +118,10 @@ cargo run                                        # run on this computer for test
 cargo test                                       # the logic: consumption, due dates, backups…
 ```
 
+For checks next to a running RideCtrl, start with `RIDECTRL_TEST=1` (its own app id,
+`com.vknxworks.RideCtrl.Test`, own keyring items, no autostart entry) and `RIDECTRL_DATA=<folder>`;
+`RIDECTRL_TAB=tools` and `RIDECTRL_PAGE=you|settings|backup|vehicle:0|…` open screens directly.
+
 Translations come from the Android app's strings: `python3 -I scripts/i18n.py table . <RideCtrl>/app/src/main/res`
 (with `data/i18n/manual-*.json` for the Linux-only wording).
 
@@ -122,4 +135,10 @@ notification permission (Phosh has no per-app permission prompt; notifications c
 per app in Phosh's settings), showing only "RideCtrl reminder" on the lock screen (that's Phosh's
 own setting), confirming "Forgot PIN?" with the phone's screen lock (no such prompt for apps),
 Android's photo picker and camera app (RideCtrl uses the file chooser and its own camera screen),
-and the Android Keystore/StrongBox (the data key lives in the keyring, gnome-keyring, instead).
+the Android Keystore/StrongBox (the data key lives in the keyring, gnome-keyring, instead),
+wallpaper colours (Phosh offers apps no Material You colours, so "Colour from wallpaper" works the
+tones out from the accent colour chosen in the phone's settings, libadwaita's system accent, the same
+way Android does from its own colour), the tab bar's blur (GTK can't blur what scrolls under a
+widget, so the bar is see-through in the bar tone without blurring), the ring's glow (drawn as soft
+wide strokes, as GTK has no blur for drawn shapes), and themed (monochrome) app icons and a tile that
+switches with the theme (the desktop icon is the Android icon on its dark tile).

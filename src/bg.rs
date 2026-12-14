@@ -44,11 +44,11 @@ pub fn update() {
 
 /// Runs RideCtrl at login with --background while reminders or automatic backups need it.
 fn set_autostart(on: bool) {
-    if std::env::var_os("RIDECTRL_DATA").is_some() {
+    if std::env::var_os("RIDECTRL_DATA").is_some() || crate::test_mode() {
         return;
     }
     let dir = glib::user_config_dir().join("autostart");
-    let file = dir.join("com.vknxworks.RideCtrl.Background.desktop");
+    let file = dir.join(format!("{}.Background.desktop", crate::app_id()));
     if !on {
         let _ = std::fs::remove_file(file);
         return;

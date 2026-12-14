@@ -96,12 +96,11 @@ pub fn form_page(win: &Window, title: &str, on_save: impl Fn() + 'static, delete
         actions.push(b.upcast());
     }
     let tv = adw::ToolbarView::new();
-    let hb = adw::HeaderBar::new();
-    hb.set_title_widget(Some(&adw::WindowTitle::new(title, "")));
+    let bar = BackBar::new(title);
     for a in actions {
-        hb.pack_end(&a);
+        bar.pack_end(&a);
     }
-    tv.add_top_bar(&hb);
+    tv.add_top_bar(&bar.hb);
     tv.set_content(Some(&scrolled(&body)));
     let clamp = adw::Clamp::builder().maximum_size(640).child(&save).build();
     tv.add_bottom_bar(&clamp);

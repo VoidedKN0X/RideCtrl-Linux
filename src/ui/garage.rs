@@ -83,7 +83,7 @@ fn build(win: &Window, col: &gtk::Box, trailing: &gtk::Box) {
     hb.connect_clicked(move |_| w.push(&vehicle_page(&w, &id)));
     col.append(&hb);
     if vehicles.len() > 1 {
-        let l = gtk::Label::builder().label(t("Other vehicles")).xalign(0.0).css_classes(["title-3"]).margin_top(10).margin_start(4).build();
+        let l = gtk::Label::builder().label(t("Other vehicles")).xalign(0.0).css_classes(["section-title"]).margin_top(10).margin_start(4).build();
         col.append(&l);
         for v in &vehicles[1..] {
             let worst = stats::due_list(&data, &v.id, s.warn_days, s.warn_km, today).first().map(|d| d.state).unwrap_or(DueState::Unknown);
@@ -124,21 +124,20 @@ fn quick_add(icon_name: &str, text: &str, on: impl Fn() + 'static) -> gtk::Butto
 
 /// A vehicle's dashboard: odometer, what's due next, the key numbers, quick-add buttons and every log.
 pub fn vehicle_page(win: &Window, id: &str) -> adw::NavigationPage {
-    let title = adw::WindowTitle::new(&store::data().vehicle(id).map(|v| v.name.clone()).unwrap_or_else(|| t("Vehicle").to_string()), "");
+    let name = store::data().vehicle(id).map(|v| v.name.clone()).unwrap_or_else(|| t("Vehicle").to_string());
+    let title = BackBar::new(&name);
     let show_vin = Rc::new(std::cell::Cell::new(false));
     let (w, vid, tl, sv) = (win.clone(), id.to_string(), title.clone(), show_vin.clone());
     let body = live_column(move |col| dashboard(&w, col, &vid, &tl, &sv));
     let tv = adw::ToolbarView::new();
-    let hb = adw::HeaderBar::new();
-    hb.set_title_widget(Some(&title));
     let (w, vid) = (win.clone(), id.to_string());
-    hb.pack_end(&square_button("document-edit-symbolic", t("Edit vehicle"), move || vehicle_edit(&w, Some(&vid))));
-    tv.add_top_bar(&hb);
+    title.pack_end(&square_button("document-edit-symbolic", t("Edit vehicle"), move || vehicle_edit(&w, Some(&vid))));
+    tv.add_top_bar(&title.hb);
     tv.set_content(Some(&body));
-    adw::NavigationPage::builder().title(title.title()).tag("vehicle").child(&tv).build()
+    adw::NavigationPage::builder().title(name).tag("vehicle").child(&tv).build()
 }
 
-fn dashboard(win: &Window, col: &gtk::Box, id: &str, title: &adw::WindowTitle, show_vin: &Rc<std::cell::Cell<bool>>) {
+fn dashboard(win: &Window, col: &gtk::Box, id: &str, title: &BackBar, show_vin: &Rc<std::cell::Cell<bool>>) {
     let data = store::data();
     let s = settings::load();
     let fmt = Fmt::new(s.clone());

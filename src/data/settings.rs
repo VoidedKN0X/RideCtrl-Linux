@@ -122,8 +122,10 @@ pub struct Settings {
     pub auto_backup_keep: i32,
     /// System, Light, Dark or Black.
     pub theme: String,
-    /// "Colour from wallpaper": the phone's accent instead of RideCtrl's own.
-    pub system_accent: bool,
+    /// "Colour from wallpaper" (on by default since Ctrl Island): the tones come from the phone's
+    /// accent colour instead of RideCtrl's indigo. A new key, so the old switch (off by default
+    /// before) doesn't carry over.
+    pub wallpaper_colour: bool,
     pub reduce_transparency: bool,
 }
 
@@ -143,7 +145,7 @@ impl Default for Settings {
             auto_backup_folder: None,
             auto_backup_keep: 5,
             theme: "system".into(),
-            system_accent: false,
+            wallpaper_colour: true,
             reduce_transparency: false,
         }
     }

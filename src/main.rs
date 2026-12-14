@@ -18,10 +18,21 @@ use gtk::{gio, glib};
 
 pub const APP_ID: &str = "com.vknxworks.RideCtrl";
 
+/// The app id; test runs (RIDECTRL_TEST=1) have their own, so they never talk to a running RideCtrl,
+/// its keyring items or its autostart entry.
+pub fn app_id() -> &'static str {
+    if test_mode() { "com.vknxworks.RideCtrl.Test" } else { APP_ID }
+}
+
+pub fn test_mode() -> bool {
+    static T: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *T.get_or_init(|| std::env::var("RIDECTRL_TEST").map(|v| !v.is_empty() && v != "0").unwrap_or(false))
+}
+
 fn main() -> glib::ExitCode {
     let _ = rt::rt();
     gio::resources_register_include!("ridectrl.gresource").expect("bundled resources");
-    let app = adw::Application::builder().application_id(APP_ID).flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE).build();
+    let app = adw::Application::builder().application_id(app_id()).flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE).build();
     app.connect_startup(|app| {
         app::set(app);
         events::init();
@@ -29,8 +40,7 @@ fn main() -> glib::ExitCode {
             gtk::IconTheme::for_display(&display).add_resource_path("/com/vknxworks/RideCtrl/icons");
         }
         let s = data::settings::load();
-        theme::init("/com/vknxworks/RideCtrl", &s.theme);
-        theme::set_options(s.system_accent, s.reduce_transparency);
+        theme::init("/com/vknxworks/RideCtrl", &s.theme, s.wallpaper_colour, s.reduce_transparency);
         install_actions(app);
         // Kept running from the start while reminders or automatic backups need it (--background).
         bg::update();

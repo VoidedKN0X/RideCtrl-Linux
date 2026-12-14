@@ -8,23 +8,28 @@ use gtk::prelude::*;
 use gtk::{cairo, pango};
 
 use crate::data::date::Date;
+use crate::theme::Rgb;
 
 struct Palette {
+    dark: bool,
     accent: (f64, f64, f64),
+    glow: Rgb,
     text: (f64, f64, f64),
     muted: (f64, f64, f64),
     grid: (f64, f64, f64),
     track: (f64, f64, f64),
 }
 
-fn palette(w: &gtk::DrawingArea) -> Palette {
-    let c = w.color();
-    let accent = (c.red() as f64, c.green() as f64, c.blue() as f64);
-    if adw::StyleManager::default().is_dark() {
-        Palette { accent, text: (0.957, 0.961, 0.969), muted: (0.557, 0.573, 0.608), grid: (0.122, 0.125, 0.145), track: (0.086, 0.090, 0.106) }
-    } else {
-        Palette { accent, text: (0.067, 0.071, 0.086), muted: (0.369, 0.384, 0.424), grid: (0.851, 0.863, 0.886), track: (0.902, 0.910, 0.925) }
-    }
+fn c3(c: Rgb) -> (f64, f64, f64) {
+    (c.0 as f64, c.1 as f64, c.2 as f64)
+}
+
+/// The Ctrl Tonal colours in use now (Charts.kt: the accent tone for lines and bars, the raised tone
+/// for grid lines, text and muted tones for labels). They're read at every draw, so a theme change
+/// (which restyles the chart and redraws it) shows straight away.
+fn palette(_w: &gtk::DrawingArea) -> Palette {
+    let p = crate::theme::palette();
+    Palette { dark: p.dark, accent: c3(p.accent), glow: p.glow, text: c3(p.text), muted: c3(p.muted), grid: c3(p.grid), track: c3(p.ring_track) }
 }
 
 fn set(cr: &cairo::Context, c: (f64, f64, f64), a: f64) {
@@ -35,7 +40,7 @@ fn layout(w: &gtk::DrawingArea, text: &str, size_pt: f64, mono: bool, bold: bool
     let l = w.create_pango_layout(Some(text));
     let mut fd = pango::FontDescription::new();
     if mono {
-        fd.set_family("JetBrains Mono, DejaVu Sans Mono, monospace");
+        fd.set_family("monospace");
     }
     fd.set_size((size_pt * pango::SCALE as f64) as i32);
     if bold {
@@ -253,58 +258,72 @@ pub fn bar_chart(bars: Vec<(String, f64)>, label_for: impl Fn(f64) -> String + '
     a
 }
 
-/// The Pulse hero ring: [fraction] of it lit in the accent, with a big [value], an optional
-/// smaller [unit] and a [label] inside.
+/// The Pulse hero ring (CtrlHeroRing, PulseRingHero): [fraction] of it lit, a sweep from the accent to
+/// a lighter tint halfway round and back, over a soft glow, filling up over 0.9 s; inside a big [value]
+/// (56, shrinking to fit), an optional smaller [unit] (26, muted) and a [label] (15, muted).
 pub fn ring(fraction: f64, value: String, unit: Option<String>, label: String) -> gtk::DrawingArea {
-    let a = area(236);
-    a.add_css_class("chart-fill");
-    a.set_content_width(236);
+    const SIZE: i32 = 236;
+    const STROKE: f64 = 18.0;
+    let a = area(SIZE);
+    a.set_content_width(SIZE);
     a.set_hexpand(false);
     a.set_halign(gtk::Align::Center);
-    a.set_size_request(236, 236);
-    let fraction = fraction.clamp(0.0, 1.0);
+    a.set_size_request(SIZE, SIZE);
+    let target = fraction.clamp(0.0, 1.0);
+    let shown = Rc::new(std::cell::Cell::new(0.0f64));
     let label = Rc::new(label);
+    let sh = shown.clone();
     a.set_draw_func(move |w, cr, width, height| {
         let p = palette(w);
         let (width, height) = (width as f64, height as f64);
-        let stroke = 18.0;
-        let inset = stroke / 2.0 + 8.0;
+        let inset = STROKE / 2.0 + 8.0;
         let (cx, cy) = (width / 2.0, height / 2.0);
         let r = (width.min(height) - inset * 2.0) / 2.0;
-        cr.set_line_width(stroke);
+        cr.set_line_width(STROKE);
         set(cr, p.track, 1.0);
         cr.arc(cx, cy, r, 0.0, std::f64::consts::TAU);
         let _ = cr.stroke();
-        if fraction > 0.0 {
+        let sweep = sh.get() * std::f64::consts::TAU;
+        if sweep > 0.0 {
             let start = -std::f64::consts::FRAC_PI_2;
-            let end = start + fraction * std::f64::consts::TAU;
-            // A soft glow under the ring.
+            // The glow: wide, faint strokes under the ring, in place of Compose's 14dp blur.
+            let glow = if p.dark { 0.55 } else { 0.35 };
             cr.set_line_cap(cairo::LineCap::Round);
-            for (wd, alpha) in [(stroke + 14.0, 0.10), (stroke + 8.0, 0.16)] {
-                cr.set_line_width(wd);
-                set(cr, p.accent, alpha);
-                cr.arc(cx, cy, r, start, end);
+            for (extra, al) in [(26.0, 0.10), (16.0, 0.16), (8.0, 0.24)] {
+                set(cr, c3(p.glow), glow * al);
+                cr.set_line_width(STROKE + extra);
+                cr.arc(cx, cy, r, start, start + sweep);
                 let _ = cr.stroke();
             }
-            cr.set_line_width(stroke);
-            set(cr, p.accent, 1.0);
-            cr.arc(cx, cy, r, start, end);
-            let _ = cr.stroke();
+            // Drawn in short pieces so the colour runs along the ring: accent, lighter halfway round, accent.
+            let light = p.glow.lerp(Rgb(1.0, 1.0, 1.0), 0.45);
+            cr.set_line_width(STROKE);
+            let n = ((sweep / std::f64::consts::TAU) * 120.0).ceil().max(1.0) as usize;
+            for i in 0..n {
+                let a0 = start + sweep * i as f64 / n as f64;
+                let a1 = start + sweep * (i + 1) as f64 / n as f64;
+                let pos = ((a0 + a1) / 2.0 - start) / std::f64::consts::TAU;
+                let f = 1.0 - (pos * 2.0 - 1.0).abs();
+                set(cr, c3(p.glow.lerp(light, f as f32)), 1.0);
+                cr.set_line_cap(if i > 0 && i + 1 < n { cairo::LineCap::Butt } else { cairo::LineCap::Round });
+                cr.arc(cx, cy, r, a0, a1 + 0.002);
+                let _ = cr.stroke();
+            }
         }
-        // The number shrinks to fit inside the ring when it's long.
-        let inner = (r - stroke) * 2.0 - 8.0;
-        let mut pt = 34.0;
+        // The number shrinks to fit inside the ring when it's long (56 down to 26).
+        let inner = width.min(height) - STROKE * 4.0;
+        let mut px = 56.0;
         let (mut vl, mut ul);
         loop {
-            vl = layout(w, &value, pt, false, true);
-            ul = unit.as_ref().map(|u| layout(w, u, pt * 0.46, false, true));
+            vl = layout_px(w, &value, px, 600);
+            ul = unit.as_ref().map(|u| layout_px(w, u.trim(), 26.0, 600));
             let total = size(&vl).0 + ul.as_ref().map(|u| size(u).0 + 2.0).unwrap_or(0.0);
-            if total <= inner || pt <= 16.0 {
+            if total <= inner || px <= 26.0 {
                 break;
             }
-            pt -= 1.0;
+            px -= 2.0;
         }
-        let ll = layout(w, &label, 11.0, false, false);
+        let ll = layout_px(w, &label, 15.0, 400);
         ll.set_width((inner * pango::SCALE as f64) as i32);
         ll.set_alignment(pango::Alignment::Center);
         ll.set_wrap(pango::WrapMode::WordChar);
@@ -319,10 +338,36 @@ pub fn ring(fraction: f64, value: String, unit: Option<String>, label: String) -
         if let Some(u) = &ul {
             let (_, uh) = size(u);
             set(cr, p.muted, 1.0);
-            show(cr, u, x0 + vw + 2.0, y0 + vh - uh - vh * 0.08);
+            show(cr, u, x0 + vw + 2.0, y0 + vh - uh - vh * 0.1);
         }
         set(cr, p.muted, 1.0);
         show(cr, &ll, cx - inner / 2.0, y0 + vh);
     });
+    // Fills up like the Android ring (tween 900 ms).
+    let a2 = a.clone();
+    let begin = std::time::Instant::now();
+    a.add_tick_callback(move |_, _| {
+        let t = (begin.elapsed().as_secs_f64() / 0.9).min(1.0);
+        let eased = 1.0 - (1.0 - t).powi(3);
+        shown.set(target * eased);
+        a2.queue_draw();
+        if t >= 1.0 { gtk::glib::ControlFlow::Break } else { gtk::glib::ControlFlow::Continue }
+    });
     a
+}
+
+/// Text at a size in pixels (sp on Android) with a weight, in the system font.
+fn layout_px(w: &gtk::DrawingArea, text: &str, px: f64, weight: i32) -> pango::Layout {
+    let l = w.create_pango_layout(Some(text));
+    let mut fd = pango::FontDescription::new();
+    fd.set_absolute_size(px * pango::SCALE as f64);
+    fd.set_weight(if weight >= 600 { pango::Weight::Semibold } else { pango::Weight::Normal });
+    l.set_font_description(Some(&fd));
+    // Tight, as CtrlType.Hero (-0.045 em).
+    if px >= 40.0 {
+        let attrs = pango::AttrList::new();
+        attrs.insert(pango::AttrInt::new_letter_spacing((-0.045 * px * pango::SCALE as f64) as i32));
+        l.set_attributes(Some(&attrs));
+    }
+    l
 }

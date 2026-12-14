@@ -49,8 +49,10 @@ pub fn clear(b: &gtk::Box) {
 pub fn group(title: Option<&str>, footer: Option<&str>) -> adw::PreferencesGroup {
     let g = adw::PreferencesGroup::new();
     if let Some(t) = title {
-        g.set_title(&glib::markup_escape_text(t));
+        // SectionLabel: mono, upper case, in the muted tone.
+        g.set_title(&glib::markup_escape_text(&t.to_uppercase()));
     }
+    g.add_css_class("ctrl-group");
     if let Some(f) = footer {
         let l = label(f, &["dim-label", "caption"]);
         l.set_margin_top(8);
@@ -61,9 +63,17 @@ pub fn group(title: Option<&str>, footer: Option<&str>) -> adw::PreferencesGroup
     g
 }
 
+/// A row's icon in its small rounded tile (GroupRow: 36, corners 12, the raised tone).
+pub fn row_tile(name: &str) -> gtk::Image {
+    let i = gtk::Image::from_icon_name(name);
+    i.add_css_class("row-tile");
+    i.set_valign(gtk::Align::Center);
+    i
+}
+
 fn row_icon(row: &adw::ActionRow, name: Option<&str>, class: Option<&str>) {
     if let Some(n) = name {
-        let i = gtk::Image::from_icon_name(n);
+        let i = row_tile(n);
         if let Some(c) = class {
             i.add_css_class(c);
         }
@@ -107,10 +117,12 @@ pub fn switch_row(title: &str, subtitle: Option<&str>, icon_name: Option<&str>, 
         r.set_subtitle_lines(0);
     }
     if let Some(n) = icon_name {
-        r.add_prefix(&gtk::Image::from_icon_name(n));
+        r.add_prefix(&row_tile(n));
     }
     r.connect_active_notify(move |r| {
         if r.widget_name() != "quiet" {
+            // A light tick when flipped, like the system switches (islandToggle).
+            crate::app::haptic(if r.is_active() { "button-pressed" } else { "button-released" });
             on(r.is_active());
         }
     });
@@ -249,7 +261,7 @@ pub fn text_input_dialog(parent: &impl IsA<gtk::Widget>, title: &str, field: &st
     lb.grab_focus();
 }
 
-/// A small, bold, spaced label above a group of things (CtrlLabel).
+/// A section label (SectionLabel): the system monospace font, upper case, muted.
 pub fn ctrl_label(text: &str) -> gtk::Label {
     let l = gtk::Label::builder().label(text.to_uppercase()).xalign(0.0).css_classes(["ctrl-label"]).build();
     l.set_wrap(true);
@@ -291,20 +303,55 @@ pub fn note(text: &str) -> gtk::Label {
 
 // ---------- RideCtrl screens ----------
 
+/// A sub screen's top bar (ScreenTopBar): a 44 square back button with a thin edge, then the title
+/// on the left (titleLarge), and square actions on the right (pack_end).
+#[derive(Clone)]
+pub struct BackBar {
+    pub hb: adw::HeaderBar,
+    title: gtk::Label,
+}
+
+impl BackBar {
+    pub fn new(title: &str) -> BackBar {
+        Self::with_icon(title, "go-previous-symbolic", t("Back"))
+    }
+
+    pub fn with_icon(title: &str, icon_name: &str, tooltip: &str) -> BackBar {
+        let hb = adw::HeaderBar::builder().show_back_button(false).show_start_title_buttons(false).show_end_title_buttons(false).css_classes(["ctrl-backbar"]).build();
+        hb.set_title_widget(Some(&gtk::Box::new(gtk::Orientation::Horizontal, 0)));
+        let back = gtk::Button::builder().icon_name(icon_name).tooltip_text(tooltip).css_classes(["square-button"]).valign(gtk::Align::Center).action_name("navigation.pop").build();
+        back.update_property(&[gtk::accessible::Property::Label(tooltip)]);
+        hb.pack_start(&back);
+        let tl = gtk::Label::builder().xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["back-title"]).valign(gtk::Align::Center).build();
+        hb.pack_start(&tl);
+        let me = BackBar { hb, title: tl };
+        me.set_title(title);
+        me
+    }
+
+    pub fn set_title(&self, text: &str) {
+        self.title.set_label(text);
+        self.title.set_visible(!text.is_empty());
+    }
+
+    pub fn pack_end(&self, w: &impl IsA<gtk::Widget>) {
+        self.hb.pack_end(w);
+    }
+}
+
 /// A pushed screen (ScreenTopBar): back button, title, square action buttons on the right.
 pub fn sub_page(title: &str, tag: &str, content: &impl IsA<gtk::Widget>, actions: Vec<gtk::Widget>) -> adw::NavigationPage {
     let tv = adw::ToolbarView::new();
-    let hb = adw::HeaderBar::new();
-    hb.set_title_widget(Some(&adw::WindowTitle::new(title, "")));
+    let bar = BackBar::new(title);
     for a in actions.into_iter().rev() {
-        hb.pack_end(&a);
+        bar.pack_end(&a);
     }
-    tv.add_top_bar(&hb);
+    tv.add_top_bar(&bar.hb);
     tv.set_content(Some(content));
     adw::NavigationPage::builder().title(title).tag(tag).child(&tv).build()
 }
 
-/// A secondary card (CtrlCard): surface fill, 22 px corners.
+/// A card (CtrlCard): a solid block in the surface tone, 28 px corners (Island).
 pub fn card() -> gtk::Box {
     let b = vbox(6);
     b.add_css_class("ctrl-card");
@@ -391,14 +438,16 @@ pub fn list_group(title: Option<&str>, footer: Option<&str>) -> (gtk::Box, gtk::
     let b = vbox(8);
     if let Some(tl) = title {
         let l = ctrl_label(tl);
-        l.set_margin_start(4);
+        l.set_margin_start(16);
         l.set_margin_top(10);
         b.append(&l);
     }
     let lb = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).build();
     b.append(&lb);
     if let Some(f) = footer {
-        b.append(&note(f));
+        let n = note(f);
+        n.set_margin_start(16);
+        b.append(&n);
     }
     (b, lb)
 }
