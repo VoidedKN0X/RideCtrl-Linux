@@ -104,11 +104,10 @@ fn load(migrate: bool) -> Option<AppData> {
         }
         return Some(AppData::new());
     };
-    if migrate && !sealed {
-        if let Some(key) = keys::get(true) {
+    if migrate && !sealed
+        && let Some(key) = keys::get(true) {
             seal_in_place(&key, &f, &plain);
         }
-    }
     Some(data)
 }
 

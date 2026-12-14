@@ -302,11 +302,10 @@ pub fn import_file(path: &std::path::Path) -> Option<String> {
 /// it off the main thread.
 pub fn thumbnail(name: &str, max_side: usize) -> Option<gdk::Texture> {
     let key = format!("{name}@{max_side}");
-    if let Some((map, _)) = CACHE.lock().unwrap().as_ref() {
-        if let Some(t) = map.get(&key) {
+    if let Some((map, _)) = CACHE.lock().unwrap().as_ref()
+        && let Some(t) = map.get(&key) {
             return Some(t.clone());
         }
-    }
     let jpeg = read(name)?;
     let img = decode(&jpeg)?;
     let img = scale_down(&img, max_side).unwrap_or(img);

@@ -2,6 +2,19 @@
 //! RideCtrl for Linux phones: an offline maintenance, fuel and mod log for your scooter, motorbike
 //! or car, on GTK4/libadwaita. It never goes online.
 
+/// A test or debug hook from the environment (`RIDECTRL_TAB`, …): only in builds with the
+/// `testhooks` feature (and unit tests); release builds don't read (or contain) them.
+#[macro_export]
+macro_rules! hook {
+    ($name:literal) => {{
+        #[cfg(any(test, feature = "testhooks"))]
+        let v = std::env::var($name);
+        #[cfg(not(any(test, feature = "testhooks")))]
+        let v: Result<String, std::env::VarError> = Err(std::env::VarError::NotPresent);
+        v
+    }};
+}
+
 mod app;
 mod bg;
 mod camera;
@@ -25,8 +38,25 @@ pub fn app_id() -> &'static str {
 }
 
 pub fn test_mode() -> bool {
+    if !cfg!(any(test, feature = "testhooks")) {
+        return false;
+    }
     static T: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *T.get_or_init(|| std::env::var("RIDECTRL_TEST").map(|v| !v.is_empty() && v != "0").unwrap_or(false))
+    *T.get_or_init(|| crate::hook!("RIDECTRL_TEST").map(|v| !v.is_empty() && v != "0").unwrap_or(false))
+}
+
+
+/// This program's path for desktop entries (autostart, "Open with"): the installed
+/// ~/.local/bin/ridectrl when it is there, otherwise the running file, never with the " (deleted)"
+/// that /proc/self/exe shows while an update replaces it.
+pub fn exe_path() -> String {
+    let installed = gtk::glib::home_dir().join(".local/bin/ridectrl");
+    let cur = std::env::current_exe().map(|p| p.to_string_lossy().to_string()).unwrap_or_default();
+    let cur = cur.strip_suffix(" (deleted)").unwrap_or(&cur).to_string();
+    if installed.is_file() && (cur.is_empty() || !std::path::Path::new(&cur).is_file() || cur.ends_with("/.local/bin/ridectrl")) {
+        return installed.to_string_lossy().to_string();
+    }
+    if cur.is_empty() { "ridectrl".to_string() } else { cur }
 }
 
 fn main() -> glib::ExitCode {

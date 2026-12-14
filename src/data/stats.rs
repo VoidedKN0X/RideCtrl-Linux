@@ -19,11 +19,10 @@ pub struct OdoPoint {
 pub fn odo_points(d: &AppData, vid: &str) -> Vec<OdoPoint> {
     let mut pts = vec![];
     let mut add = |ds: Option<&str>, km: Option<f64>| {
-        if let (Some(date), Some(km)) = (date::parse(ds), km) {
-            if km >= 0.0 {
+        if let (Some(date), Some(km)) = (date::parse(ds), km)
+            && km >= 0.0 {
                 pts.push(OdoPoint { date, km });
             }
-        }
     };
     for x in d.odometer.iter().filter(|x| x.vehicle_id == vid) {
         add(Some(&x.date), Some(x.km));
@@ -522,7 +521,7 @@ pub struct JettingPeriod {
 /// its date up to (not including) the date of the next entry. The newest entry runs until now.
 pub fn jetting_periods(d: &AppData, vid: &str) -> Vec<JettingPeriod> {
     let mut entries: Vec<(Date, &JettingEntry)> = d.jetting.iter().filter(|e| e.vehicle_id == vid).filter_map(|e| Date::parse(&e.date).map(|x| (x, e))).collect();
-    entries.sort_by(|a, b| a.0.cmp(&b.0));
+    entries.sort_by_key(|a| a.0);
     let readings: Vec<(Date, f64)> = d.temps.iter().filter(|t| t.vehicle_id == vid).map(|t| (date::local_date(t.time), t.temp_c)).collect();
     let mut out: Vec<JettingPeriod> = entries
         .iter()

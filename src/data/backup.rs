@@ -163,11 +163,10 @@ pub fn build(data: &AppData, settings: &Settings, password: Option<&str>) -> Res
     let mut z = zip::Writer::new();
     z.add("ridectrl.json", &serde_json::to_vec(&manifest).map_err(|_| BackupError::WriteFailed)?, true);
     for name in data.photo_names() {
-        if photos::safe_name(&name) {
-            if let Some(bytes) = photos::read(&name) {
+        if photos::safe_name(&name)
+            && let Some(bytes) = photos::read(&name) {
                 z.add(&format!("photos/{name}"), &bytes, false);
             }
-        }
     }
     let zipped = z.finish();
     match password {
@@ -227,13 +226,12 @@ pub fn read(bytes: &[u8], password: Option<&str>) -> Result<ReadBackup, BackupEr
             let raw = zip::read(zip_bytes, e, MAX_JSON_BYTES).map_err(|err| if err == zip::ZipError::TooBig { BackupError::TooBig } else { BackupError::NotABackup })?;
             unpacked += raw.len() as u64;
             manifest = Some(serde_json::from_slice(&raw).map_err(|_| BackupError::NotABackup)?);
-        } else if let Some(name) = e.name.strip_prefix("photos/") {
-            if photos::safe_name(name) {
+        } else if let Some(name) = e.name.strip_prefix("photos/")
+            && photos::safe_name(name) {
                 let raw = zip::read(zip_bytes, e, MAX_PHOTO_BYTES).map_err(|err| if err == zip::ZipError::TooBig { BackupError::TooBig } else { BackupError::Damaged })?;
                 unpacked += raw.len() as u64;
                 photos.insert(name.to_string(), raw);
             }
-        }
         if unpacked > MAX_BYTES {
             return Err(BackupError::TooBig);
         }
@@ -480,7 +478,7 @@ mod tests {
         let enc = encrypt(&bytes, "password1").unwrap();
         assert!(matches!(read(&enc, None), Err(BackupError::NeedsPassword)));
         assert!(read(&enc, Some("password1")).is_ok());
-        assert!(matches!(read(b"PK\x03\x04 nope", None), Err(_)));
+        assert!(read(b"PK\x03\x04 nope", None).is_err());
         let newer = Manifest { format: 3, ..Default::default() };
         let mut z = zip::Writer::new();
         z.add("ridectrl.json", &serde_json::to_vec(&newer).unwrap(), true);

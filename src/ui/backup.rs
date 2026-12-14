@@ -25,7 +25,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     let (w, b) = (win.clone(), busy.clone());
     let body = live_column(move |col| build(&w, col, &b));
     // For checking a restore on a device without the file chooser: RIDECTRL_RESTORE=<file>.
-    if let Some(p) = std::env::var_os("RIDECTRL_RESTORE") {
+    if let Ok(p) = crate::hook!("RIDECTRL_RESTORE") {
         unsafe { std::env::remove_var("RIDECTRL_RESTORE") };
         let (w, b) = (win.clone(), busy.clone());
         glib::timeout_add_local_once(std::time::Duration::from_secs(1), move || restore_path(&w, &b, p.into()));

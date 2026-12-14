@@ -48,14 +48,13 @@ fn build(win: &Window, col: &gtk::Box, vid: &str, yearly: &Rc<Cell<bool>>) {
         stat_tile(t("Consumption"), &fmt.consumption(st.avg_per100), fmt.economy(st.avg_per100).as_deref()),
         stat_tile(t("Last full-to-full"), &fmt.consumption(st.last_per100), fmt.economy(st.last_per100).as_deref()),
     ));
-    if st.segments.len() >= 2 {
-        if let Some((best, worst)) = stats::economy_range(&st.segments) {
+    if st.segments.len() >= 2
+        && let Some((best, worst)) = stats::economy_range(&st.segments) {
             col.append(&stat_row(
                 stat_tile(t("Best full-to-full"), &fmt.consumption(Some(best.per100())), Some(&fmt.short_date(Some(&best.to.date)))),
                 stat_tile(t("Worst full-to-full"), &fmt.consumption(Some(worst.per100())), Some(&fmt.short_date(Some(&worst.to.date)))),
             ));
         }
-    }
     col.append(&stat_row(
         stat_tile(t("Cost per distance"), &fmt.money_per_distance(st.cost_per_km), Some(t("Fuel and oil only"))),
         stat_tile(t("Total spent"), &fmt.money(Some(st.total_cost)), Some(&fmt.volume_d(Some(st.total_litres), 1))),
@@ -195,11 +194,10 @@ pub fn edit(win: &Window, vid: &str, id: Option<&str>) {
                 if let (Some(p), Some(v)) = (parse_number(&price.text()), vol) {
                     total.e.set_text(&fmt.plain(p * v, 2));
                 }
-            } else if let (Some(tt), Some(v)) = (parse_number(&total.text()), vol) {
-                if v > 0.0 {
+            } else if let (Some(tt), Some(v)) = (parse_number(&total.text()), vol)
+                && v > 0.0 {
                     price.e.set_text(&fmt.plain(tt / v, 3));
                 }
-            }
             filling.set(false);
         }
     };

@@ -20,10 +20,11 @@ thread_local! {
     static STARTED: Cell<bool> = const { Cell::new(false) };
 }
 
-/// Whether RideCtrl has to keep running (and start at login): reminders on, or automatic backups.
+/// Whether RideCtrl has to keep running (and start at login): reminders on, or automatic backups,
+/// and "Run in the background" on.
 pub fn wanted() -> bool {
     let s = settings::load();
-    s.reminders || (s.auto_backup != settings::AutoBackupEvery::Off && s.auto_backup_folder.is_some())
+    s.run_in_background && (s.reminders || (s.auto_backup != settings::AutoBackupEvery::Off && s.auto_backup_folder.is_some()))
 }
 
 /// Keeps the app running with the window closed while background work is wanted.
@@ -44,7 +45,7 @@ pub fn update() {
 
 /// Runs RideCtrl at login with --background while reminders or automatic backups need it.
 fn set_autostart(on: bool) {
-    if std::env::var_os("RIDECTRL_DATA").is_some() || crate::test_mode() {
+    if crate::hook!("RIDECTRL_DATA").ok().is_some() || crate::test_mode() {
         return;
     }
     let dir = glib::user_config_dir().join("autostart");
@@ -53,7 +54,7 @@ fn set_autostart(on: bool) {
         let _ = std::fs::remove_file(file);
         return;
     }
-    let exe = std::env::current_exe().map(|p| p.display().to_string()).unwrap_or_else(|_| "ridectrl".into());
+    let exe = crate::exe_path();
     let _ = std::fs::create_dir_all(&dir);
     let _ = std::fs::write(
         file,

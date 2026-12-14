@@ -2,7 +2,9 @@ pub mod backup;
 pub mod blurbar;
 pub mod camera;
 pub mod charts;
+pub mod flat;
 pub mod forms;
+#[cfg(feature = "testhooks")]
 pub mod frametest;
 pub mod glow;
 pub mod fuel;

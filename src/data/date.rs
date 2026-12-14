@@ -128,7 +128,7 @@ pub fn now_ms() -> i64 {
 
 /// For checking on a device: RIDECTRL_TODAY=yyyy-MM-dd pretends it's that day.
 fn fake_today() -> Option<Date> {
-    std::env::var("RIDECTRL_TODAY").ok().and_then(|s| Date::parse(&s))
+    crate::hook!("RIDECTRL_TODAY").ok().and_then(|s| Date::parse(&s))
 }
 
 /// Today in the phone's time zone.

@@ -60,7 +60,7 @@ fn rotate(img: Rgba, deg: i32) -> Rgba {
 /// picture as the camera.
 pub fn start(width: i32, height: i32, on_frame: impl Fn(Arc<Rgba>) + Send + Sync + 'static) -> Option<Camera> {
     let on_frame = Arc::new(on_frame);
-    if let Ok(f) = std::env::var("RIDECTRL_CAM_FILE") {
+    if let Ok(f) = crate::hook!("RIDECTRL_CAM_FILE") {
         gst::init().ok()?;
         let bytes = std::fs::read(f).ok()?;
         let tex = gtk::gdk::Texture::from_bytes(&gtk::glib::Bytes::from(&bytes)).ok()?;
@@ -120,7 +120,7 @@ pub fn start(width: i32, height: i32, on_frame: impl Fn(Arc<Rgba>) + Send + Sync
                             px[y * w * 4..(y + 1) * w * 4].copy_from_slice(&data[s..s + w * 4]);
                         }
                     }
-                    for a in px.chunks_exact_mut(4) {
+                    for a in px.as_chunks_mut::<4>().0 {
                         a[3] = 255;
                     }
                     let img = rotate(Rgba { w, h, px }, rotation);

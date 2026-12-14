@@ -140,3 +140,7 @@ entry.big-field { background: transparent; box-shadow: none; outline: none; font
 .pin-key { min-width: 72px; min-height: 56px; font-family: monospace; font-size: 26px; font-weight: 500; border-radius: 22px; }
 button.pin-key.flat { background: var(--card-bg-color); border: 1px solid var(--ctrl-raised); }
 .section-title { font-size: 18px; font-weight: 600; }
+
+/* What scrolls under the floating bar is blurred on the page background (Haze's backgroundColor),
+   so a see-through page never shows through sharp (blurbar.rs). */
+.ctrl-blur-source { background-color: var(--window-bg-color); }

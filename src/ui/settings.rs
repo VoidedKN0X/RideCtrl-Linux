@@ -150,6 +150,10 @@ fn build(win: &Window, col: &gtk::Box) {
             crate::bg::data_changed();
         }
     }));
+    g.add(&switch_row(t("Run in the background"), Some(t("Keeps RideCtrl running after you close it and starts it when you log in, for reminders and automatic backups. When off, they only happen while RideCtrl is open.")), Some("system-run-symbolic"), s.run_in_background, |on| {
+        set(|s| s.run_in_background = on);
+        crate::bg::update();
+    }));
     g.add(&choice(win, t("Warn this far ahead"), "x-office-calendar-symbolic", [3, 7, 14, 30, 60].iter().map(|d| (*d, plural(*d as i64, "{n} day", "{n} days", &[]))).collect(), s.warn_days, Some(plural(s.warn_days as i64, "{n} day", "{n} days", &[])), |d| {
         set(|s| s.warn_days = d);
         crate::bg::data_changed();

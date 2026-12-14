@@ -545,10 +545,9 @@ pub fn save_file(win: &Window, name: &str, mime: &str, on: impl Fn(std::path::Pa
         fd.set_initial_folder(Some(&gio::File::for_path(dir)));
     }
     fd.save(Some(win.widget()), gio::Cancellable::NONE, move |r| {
-        if let Ok(file) = r {
-            if let Some(p) = file.path() {
+        if let Ok(file) = r
+            && let Some(p) = file.path() {
                 on(p);
             }
-        }
     });
 }

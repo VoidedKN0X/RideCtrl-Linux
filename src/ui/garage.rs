@@ -461,11 +461,10 @@ pub fn vehicle_edit(win: &Window, id: Option<&str>) {
                 *x = vehicle;
             }
             // A new odometer value is logged as a reading, so the history stays complete.
-            if let Some(k) = km {
-                if Some(k) != current {
+            if let Some(k) = km
+                && Some(k) != current {
                     d.odometer.push(OdometerReading { id: new_id(), vehicle_id: vid2.clone(), date: date::today().iso(), km: k, note: t("Set on the vehicle").into() });
                 }
-            }
             if is_new && tpl && en.has_starter_list() {
                 for (n, note) in crate::data::model::starter_list_for(en) {
                     d.service_items.push(ServiceItem { id: new_id(), vehicle_id: vid2.clone(), name: n.into(), notes: note.unwrap_or_default().into(), ..Default::default() });

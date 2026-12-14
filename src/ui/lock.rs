@@ -247,7 +247,7 @@ pub fn lock_screen(win: &Window) {
         glib::idle_add_local_once(move || fp());
     }
     // For checking "Forgot PIN?" on a device: RIDECTRL_FORGOT=1 (with RIDECTRL_AUTO=ok to confirm).
-    if std::env::var_os("RIDECTRL_FORGOT").is_some() {
+    if crate::hook!("RIDECTRL_FORGOT").ok().is_some() {
         unsafe { std::env::remove_var("RIDECTRL_FORGOT") };
         let w = win.clone();
         glib::timeout_add_local_once(std::time::Duration::from_secs(2), move || forgot(&w));

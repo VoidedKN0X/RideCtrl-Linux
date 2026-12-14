@@ -14,7 +14,7 @@ fn ensure(p: PathBuf) -> PathBuf {
 
 /// Private app storage. RIDECTRL_DATA points it elsewhere (tests and checks on a device).
 pub fn files_dir() -> PathBuf {
-    if let Ok(d) = std::env::var("RIDECTRL_DATA") {
+    if let Ok(d) = crate::hook!("RIDECTRL_DATA") {
         return ensure(PathBuf::from(d));
     }
     ensure(gtk::glib::user_data_dir().join("ridectrl"))
@@ -25,7 +25,7 @@ pub fn photos_dir() -> PathBuf {
 }
 
 pub fn config_dir() -> PathBuf {
-    if let Ok(d) = std::env::var("RIDECTRL_DATA") {
+    if let Ok(d) = crate::hook!("RIDECTRL_DATA") {
         return ensure(PathBuf::from(d).join("config"));
     }
     ensure(gtk::glib::user_config_dir().join("ridectrl"))
@@ -42,11 +42,10 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
         f.sync_all()?;
     }
     std::fs::rename(&tmp, path)?;
-    if let Some(d) = path.parent() {
-        if let Ok(f) = std::fs::File::open(d) {
+    if let Some(d) = path.parent()
+        && let Ok(f) = std::fs::File::open(d) {
             let _ = f.sync_all();
         }
-    }
     Ok(())
 }
 

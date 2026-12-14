@@ -107,38 +107,6 @@ automatic backups are on, RideCtrl keeps running after you close its window and 
 phone (without a window). The reminder check runs once a day from 09:00 and a few seconds after
 every change to your logs; the automatic backup runs when it's due, from 03:00.
 
-## Build
+## Development
 
-```sh
-scripts/make-sysroot.sh                          # once: the phone's libraries (Alpine aarch64)
-scripts/build-phone.sh --release                 # cross-build for the phone
-PHONE=user@172.16.42.1 scripts/install-phone.sh  # build and install into the phone's ~/.local
-scripts/make-release.sh                          # the release tarball
-cargo run                                        # run on this computer for testing
-cargo test                                       # the logic: consumption, due dates, backups…
-```
-
-For checks next to a running RideCtrl, start with `RIDECTRL_TEST=1` (its own app id,
-`com.vknxworks.RideCtrl.Test`, own keyring items, no autostart entry) and `RIDECTRL_DATA=<folder>`;
-`RIDECTRL_TAB=tools` and `RIDECTRL_PAGE=you|settings|backup|vehicle:0|…` open screens directly.
-`RIDECTRL_TEST_FRAMES=12` scrolls the visible list for 4 s after 12 s and prints the frame times
-(`CTRL_BLUR=0` turns the blur behind the tab bar off, `CTRL_BLUR_RADIUS=<px>` changes its radius).
-
-Translations come from the Android app's strings: `python3 -I scripts/i18n.py table . <RideCtrl>/app/src/main/res`
-(with `data/i18n/manual-*.json` for the Linux-only wording).
-
-License: GPL-3.0-only, like RideCtrl. © VKNXWorks
-
-Not possible on Phosh: **Hide in screenshots** and **Hide in recent apps** (apps can't hide
-themselves from screenshots or the app switcher there), the Android battery-optimisation advice
-("Allow background activity": Linux has no per-app battery limits; RideCtrl keeps running in the
-background and starts at login while reminders or automatic backups are on), asking for the
-notification permission (Phosh has no per-app permission prompt; notifications can be turned off
-per app in Phosh's settings), showing only "RideCtrl reminder" on the lock screen (that's Phosh's
-own setting), confirming "Forgot PIN?" with the phone's screen lock (no such prompt for apps),
-Android's photo picker and camera app (RideCtrl uses the file chooser and its own camera screen),
-the Android Keystore/StrongBox (the data key lives in the keyring, gnome-keyring, instead),
-wallpaper colours (Phosh offers apps no Material You colours, so "Colour from wallpaper" works the
-tones out from the accent colour chosen in the phone's settings, libadwaita's system accent, the same
-way Android does from its own colour), and themed (monochrome) app icons and a tile that
-switches with the theme (the desktop icon is the Android icon on its dark tile).
+Building from source and testing: [DEVELOPMENT.md](DEVELOPMENT.md).

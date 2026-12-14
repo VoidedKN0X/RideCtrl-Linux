@@ -134,7 +134,7 @@ pub fn line_chart(values: Vec<f64>, label_for: impl Fn(f64) -> String + 'static,
 pub fn time_chart(points: Vec<(Date, f64)>, average: Option<f64>, average_label: Option<String>, label_for: impl Fn(f64) -> String + 'static, date_label: impl Fn(Date) -> String + 'static) -> gtk::DrawingArea {
     let a = area(190);
     let mut sorted = points;
-    sorted.sort_by(|x, y| x.0.cmp(&y.0));
+    sorted.sort_by_key(|x| x.0);
     a.set_draw_func(move |w, cr, width, height| {
         if sorted.is_empty() {
             return;
@@ -322,8 +322,10 @@ pub fn ring(fraction: f64, value: String, unit: Option<String>, label: String) -
     });
     // The glow: a copy of the lit part at 55% (35% in light) under the ring, blurred 14 like Compose's
     // Modifier.blur(14.dp) (glow.rs). Redrawn with the ring.
+    // Kept as a texture, so scrolling the Garage doesn't redraw the ring's cairo drawing every frame.
+    let flat = crate::ui::flat::Flat::new(&a);
     let sg = shown.clone();
-    let glow = crate::ui::glow::Glow::new(&a, 14.0, move |cr, width, height| {
+    let glow = crate::ui::glow::Glow::new(&flat, 14.0, move |cr, width, height| {
         let sweep = sg.get() * std::f64::consts::TAU;
         if sweep <= 0.0 {
             return;

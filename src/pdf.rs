@@ -294,7 +294,7 @@ fn draw(w: &mut Writer, r: &YearReport, fmt: &Fmt) {
 mod tests {
     #[test]
     fn writes_a_pdf() {
-        let path = std::env::var("RIDECTRL_SEED").unwrap_or_default();
+        let path = crate::hook!("RIDECTRL_SEED").unwrap_or_default();
         let Ok(bytes) = std::fs::read(&path) else { return };
         let data: crate::data::model::AppData = serde_json::from_slice(&bytes).unwrap();
         let v = data.vehicles[0].id.clone();

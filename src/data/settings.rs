@@ -120,6 +120,9 @@ pub struct Settings {
     pub auto_backup: AutoBackupEvery,
     pub auto_backup_folder: Option<String>,
     pub auto_backup_keep: i32,
+    /// "Run in the background": keep running with the window closed and start at login (without a
+    /// window) for reminders and automatic backups. Off: they only happen while RideCtrl is open.
+    pub run_in_background: bool,
     /// System, Light, Dark or Black.
     pub theme: String,
     /// "Colour from wallpaper" (on by default since Ctrl Island): the tones come from the phone's
@@ -144,6 +147,7 @@ impl Default for Settings {
             auto_backup: AutoBackupEvery::Off,
             auto_backup_folder: None,
             auto_backup_keep: 5,
+            run_in_background: true,
             theme: "system".into(),
             wallpaper_colour: true,
             reduce_transparency: false,
