@@ -1,7 +1,10 @@
 pub mod backup;
+pub mod blurbar;
 pub mod camera;
 pub mod charts;
 pub mod forms;
+pub mod frametest;
+pub mod glow;
 pub mod fuel;
 pub mod garage;
 pub mod home;

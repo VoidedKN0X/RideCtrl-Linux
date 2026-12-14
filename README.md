@@ -89,11 +89,11 @@ Everything RideCtrl for Android does, on a Linux phone:
 - **Ctrl Tonal look**, as in RideCtrl 0.14 for Android: every screen built from deep tones of one
   colour family (soft light ones in light mode), cards and settings lists as solid rounded blocks one
   tone above the background with icons in small tiles, the Pulse ring on the Garage (filling up, with
-  a soft glow), and the floating pill tab bar (see-through in the bar tone; the selected tab on a soft
+  a soft glow), and the floating pill tab bar (see-through in the bar tone over a blur of what scrolls under it; the selected tab on a soft
   accent pill with its name). Dark and light follow Phosh's dark-style setting or your choice
   (System, Light, Dark, Black). **Colour from wallpaper** (on by default) takes the tones from the
   phone's accent colour, otherwise from RideCtrl's indigo; **Reduce transparency** makes the tab bar
-  solid. Switches and tabs tick through feedbackd. System fonts only (the phone's monospace font for
+  solid and blurs nothing. Switches and tabs tick through feedbackd. System fonts only (the phone's monospace font for
   numbers and labels). A tablet layout, and English, Dutch, French and German following the
   phone's language.
 - **Hidden easter eggs**: vehicles past 10,000 km get a "10,000 km club" badge under the odometer,
@@ -121,6 +121,8 @@ cargo test                                       # the logic: consumption, due d
 For checks next to a running RideCtrl, start with `RIDECTRL_TEST=1` (its own app id,
 `com.vknxworks.RideCtrl.Test`, own keyring items, no autostart entry) and `RIDECTRL_DATA=<folder>`;
 `RIDECTRL_TAB=tools` and `RIDECTRL_PAGE=you|settings|backup|vehicle:0|…` open screens directly.
+`RIDECTRL_TEST_FRAMES=12` scrolls the visible list for 4 s after 12 s and prints the frame times
+(`CTRL_BLUR=0` turns the blur behind the tab bar off, `CTRL_BLUR_RADIUS=<px>` changes its radius).
 
 Translations come from the Android app's strings: `python3 -I scripts/i18n.py table . <RideCtrl>/app/src/main/res`
 (with `data/i18n/manual-*.json` for the Linux-only wording).
@@ -138,7 +140,5 @@ Android's photo picker and camera app (RideCtrl uses the file chooser and its ow
 the Android Keystore/StrongBox (the data key lives in the keyring, gnome-keyring, instead),
 wallpaper colours (Phosh offers apps no Material You colours, so "Colour from wallpaper" works the
 tones out from the accent colour chosen in the phone's settings, libadwaita's system accent, the same
-way Android does from its own colour), the tab bar's blur (GTK can't blur what scrolls under a
-widget, so the bar is see-through in the bar tone without blurring), the ring's glow (drawn as soft
-wide strokes, as GTK has no blur for drawn shapes), and themed (monochrome) app icons and a tile that
+way Android does from its own colour), and themed (monochrome) app icons and a tile that
 switches with the theme (the desktop icon is the Android icon on its dark tile).

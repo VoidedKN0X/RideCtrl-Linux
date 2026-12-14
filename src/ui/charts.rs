@@ -11,7 +11,6 @@ use crate::data::date::Date;
 use crate::theme::Rgb;
 
 struct Palette {
-    dark: bool,
     accent: (f64, f64, f64),
     glow: Rgb,
     text: (f64, f64, f64),
@@ -29,7 +28,7 @@ fn c3(c: Rgb) -> (f64, f64, f64) {
 /// (which restyles the chart and redraws it) shows straight away.
 fn palette(_w: &gtk::DrawingArea) -> Palette {
     let p = crate::theme::palette();
-    Palette { dark: p.dark, accent: c3(p.accent), glow: p.glow, text: c3(p.text), muted: c3(p.muted), grid: c3(p.grid), track: c3(p.ring_track) }
+    Palette { accent: c3(p.accent), glow: p.glow, text: c3(p.text), muted: c3(p.muted), grid: c3(p.grid), track: c3(p.ring_track) }
 }
 
 fn set(cr: &cairo::Context, c: (f64, f64, f64), a: f64) {
@@ -259,9 +258,9 @@ pub fn bar_chart(bars: Vec<(String, f64)>, label_for: impl Fn(f64) -> String + '
 }
 
 /// The Pulse hero ring (CtrlHeroRing, PulseRingHero): [fraction] of it lit, a sweep from the accent to
-/// a lighter tint halfway round and back, over a soft glow, filling up over 0.9 s; inside a big [value]
+/// a lighter tint halfway round and back, over a soft blurred glow (glow.rs), filling up over 0.9 s; inside a big [value]
 /// (56, shrinking to fit), an optional smaller [unit] (26, muted) and a [label] (15, muted).
-pub fn ring(fraction: f64, value: String, unit: Option<String>, label: String) -> gtk::DrawingArea {
+pub fn ring(fraction: f64, value: String, unit: Option<String>, label: String) -> gtk::Widget {
     const SIZE: i32 = 236;
     const STROKE: f64 = 18.0;
     let a = area(SIZE);
@@ -286,29 +285,7 @@ pub fn ring(fraction: f64, value: String, unit: Option<String>, label: String) -
         let sweep = sh.get() * std::f64::consts::TAU;
         if sweep > 0.0 {
             let start = -std::f64::consts::FRAC_PI_2;
-            // The glow: wide, faint strokes under the ring, in place of Compose's 14dp blur.
-            let glow = if p.dark { 0.55 } else { 0.35 };
-            cr.set_line_cap(cairo::LineCap::Round);
-            for (extra, al) in [(26.0, 0.10), (16.0, 0.16), (8.0, 0.24)] {
-                set(cr, c3(p.glow), glow * al);
-                cr.set_line_width(STROKE + extra);
-                cr.arc(cx, cy, r, start, start + sweep);
-                let _ = cr.stroke();
-            }
-            // Drawn in short pieces so the colour runs along the ring: accent, lighter halfway round, accent.
-            let light = p.glow.lerp(Rgb(1.0, 1.0, 1.0), 0.45);
-            cr.set_line_width(STROKE);
-            let n = ((sweep / std::f64::consts::TAU) * 120.0).ceil().max(1.0) as usize;
-            for i in 0..n {
-                let a0 = start + sweep * i as f64 / n as f64;
-                let a1 = start + sweep * (i + 1) as f64 / n as f64;
-                let pos = ((a0 + a1) / 2.0 - start) / std::f64::consts::TAU;
-                let f = 1.0 - (pos * 2.0 - 1.0).abs();
-                set(cr, c3(p.glow.lerp(light, f as f32)), 1.0);
-                cr.set_line_cap(if i > 0 && i + 1 < n { cairo::LineCap::Butt } else { cairo::LineCap::Round });
-                cr.arc(cx, cy, r, a0, a1 + 0.002);
-                let _ = cr.stroke();
-            }
+            lit_arc(cr, p.glow, 1.0, (cx, cy, r), start, sweep);
         }
         // The number shrinks to fit inside the ring when it's long (56 down to 26).
         let inner = width.min(height) - STROKE * 4.0;
@@ -343,6 +320,19 @@ pub fn ring(fraction: f64, value: String, unit: Option<String>, label: String) -
         set(cr, p.muted, 1.0);
         show(cr, &ll, cx - inner / 2.0, y0 + vh);
     });
+    // The glow: a copy of the lit part at 55% (35% in light) under the ring, blurred 14 like Compose's
+    // Modifier.blur(14.dp) (glow.rs). Redrawn with the ring.
+    let sg = shown.clone();
+    let glow = crate::ui::glow::Glow::new(&a, 14.0, move |cr, width, height| {
+        let sweep = sg.get() * std::f64::consts::TAU;
+        if sweep <= 0.0 {
+            return;
+        }
+        let p = crate::theme::palette();
+        let (width, height) = (width as f64, height as f64);
+        let r = (width.min(height) - (STROKE / 2.0 + 8.0) * 2.0) / 2.0;
+        lit_arc(cr, p.glow, if p.dark { 0.55 } else { 0.35 }, (width / 2.0, height / 2.0, r), -std::f64::consts::FRAC_PI_2, sweep);
+    });
     // Fills up like the Android ring (tween 900 ms).
     let a2 = a.clone();
     let begin = std::time::Instant::now();
@@ -353,7 +343,26 @@ pub fn ring(fraction: f64, value: String, unit: Option<String>, label: String) -
         a2.queue_draw();
         if t >= 1.0 { gtk::glib::ControlFlow::Break } else { gtk::glib::ControlFlow::Continue }
     });
-    a
+    glow.upcast()
+}
+
+/// The lit part of the hero ring, drawn in short pieces so the colour runs along it: accent, lighter
+/// halfway round, accent.
+fn lit_arc(cr: &cairo::Context, glow: Rgb, alpha: f64, (cx, cy, r): (f64, f64, f64), start: f64, sweep: f64) {
+    const STROKE: f64 = 18.0;
+    let light = glow.lerp(Rgb(1.0, 1.0, 1.0), 0.45);
+    cr.set_line_width(STROKE);
+    let n = ((sweep / std::f64::consts::TAU) * 120.0).ceil().max(1.0) as usize;
+    for i in 0..n {
+        let a0 = start + sweep * i as f64 / n as f64;
+        let a1 = start + sweep * (i + 1) as f64 / n as f64;
+        let pos = ((a0 + a1) / 2.0 - start) / std::f64::consts::TAU;
+        let f = 1.0 - (pos * 2.0 - 1.0).abs();
+        set(cr, c3(glow.lerp(light, f as f32)), alpha);
+        cr.set_line_cap(if i > 0 && i + 1 < n { cairo::LineCap::Butt } else { cairo::LineCap::Round });
+        cr.arc(cx, cy, r, a0, a1 + 0.002);
+        let _ = cr.stroke();
+    }
 }
 
 /// Text at a size in pixels (sp on Android) with a weight, in the system font.
