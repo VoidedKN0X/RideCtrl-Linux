@@ -253,7 +253,7 @@ pub fn specs_page(win: &Window, vid: &str) -> adw::NavigationPage {
     let v = data.vehicle(vid).cloned().unwrap_or_default();
     let col = column();
     col.append(&note(t("Nothing here is filled in for you or presented as official. Write down the values you use and where each came from (manual, forum, measured…).")));
-    let save = gtk::Button::builder().label(t("Save")).css_classes(["accent-button"]).margin_start(12).margin_end(12).margin_top(8).margin_bottom(12).sensitive(false).build();
+    let save = gtk::Button::builder().label(t("Save")).css_classes(["accent-button"]).margin_start(20).margin_end(20).margin_top(8).margin_bottom(12).sensitive(false).build();
     let mut fields: Vec<(&'static str, Rc<dyn Fn() -> String>, gtk::Entry)> = vec![];
     for (key, lbl) in spec_keys() {
         let existing = v.specs.iter().find(|s| s.key == key).cloned().unwrap_or_default();
