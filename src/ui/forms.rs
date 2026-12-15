@@ -465,15 +465,7 @@ pub fn multi_select(form: &Rc<Form>, label_text: &str, options: Vec<(String, Str
         for (id, name) in &options {
             let chk = gtk::CheckButton::new();
             chk.set_active(picked.borrow().contains(id));
-            let r = adw::ActionRow::builder().title(glib::markup_escape_text(name)).activatable(true).build();
-            // The row toggles it itself instead of through activatable-widget: the row disconnects
-            // that widget's handlers by id when it goes, after release.rs dropped them (a GLib-CRITICAL).
-            let c2 = chk.downgrade();
-            r.connect_activated(move |_| {
-                if let Some(c) = c2.upgrade() {
-                    c.set_active(!c.is_active());
-                }
-            });
+            let r = adw::ActionRow::builder().title(glib::markup_escape_text(name)).activatable_widget(&chk).build();
             r.add_prefix(&chk);
             let (p, id) = (picked.clone(), id.clone());
             chk.connect_toggled(move |k| {
