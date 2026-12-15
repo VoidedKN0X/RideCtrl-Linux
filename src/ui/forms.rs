@@ -104,11 +104,22 @@ pub fn form_page(win: &Window, title: &str, on_save: impl Fn() + 'static, delete
     tv.set_content(Some(&scrolled(&body)));
     let clamp = adw::Clamp::builder().maximum_size(640).child(&save).build();
     tv.add_bottom_bar(&clamp);
-    let page = adw::NavigationPage::builder().title(title).tag("form").child(&tv).build();
+    let page = adw::NavigationPage::builder().title(title).child(&tv).build();
     (page, form)
 }
 
 // ---------- Text ----------
+
+/// A text view's buffer isn't a widget, so release.rs leaves its handlers, and those hold the form
+/// (with every field on it): they go when the view's screen is closed, or each form opened stayed
+/// in memory.
+pub fn release_buffer(tv: &gtk::TextView) {
+    let b = tv.buffer();
+    crate::ui::release::on_close(tv, move || {
+        // SAFETY: a live GObject; drops its handlers (and the closures they hold).
+        unsafe { gtk::glib::gobject_ffi::g_signal_handlers_destroy(b.as_ptr() as *mut gtk::glib::gobject_ffi::GObject) };
+    });
+}
 
 fn field_box(label_text: &str) -> gtk::Box {
     let b = vbox(0);
@@ -231,6 +242,7 @@ pub fn multiline(form: &Rc<Form>, label_text: &str, value: &str, max: usize, min
     } else {
         b.append(&tv);
     }
+    release_buffer(&tv);
     let fm = form.clone();
     let busy = Rc::new(Cell::new(false));
     tv.buffer().connect_changed(move |buf| {
@@ -453,7 +465,15 @@ pub fn multi_select(form: &Rc<Form>, label_text: &str, options: Vec<(String, Str
         for (id, name) in &options {
             let chk = gtk::CheckButton::new();
             chk.set_active(picked.borrow().contains(id));
-            let r = adw::ActionRow::builder().title(glib::markup_escape_text(name)).activatable_widget(&chk).build();
+            let r = adw::ActionRow::builder().title(glib::markup_escape_text(name)).activatable(true).build();
+            // The row toggles it itself instead of through activatable-widget: the row disconnects
+            // that widget's handlers by id when it goes, after release.rs dropped them (a GLib-CRITICAL).
+            let c2 = chk.downgrade();
+            r.connect_activated(move |_| {
+                if let Some(c) = c2.upgrade() {
+                    c.set_active(!c.is_active());
+                }
+            });
             r.add_prefix(&chk);
             let (p, id) = (picked.clone(), id.clone());
             chk.connect_toggled(move |k| {
@@ -636,6 +656,10 @@ pub fn photo_strip(form: &Rc<Form>, label_text: &str, photos: Vec<String>, singl
         })
     };
     rebuild.replace(Some(build.clone()));
+    // build holds rebuild and rebuild holds build: without this the whole form stayed in memory
+    // after it was closed (release.rs).
+    let rb = rebuild.clone();
+    crate::ui::release::on_close(&strip, move || drop(rb.take()));
     build();
     cell
 }

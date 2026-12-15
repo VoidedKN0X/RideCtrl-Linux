@@ -43,3 +43,12 @@ wallpaper colours (Phosh offers apps no Material You colours, so "Colour from wa
 tones out from the accent colour chosen in the phone's settings, libadwaita's system accent, the same
 way Android does from its own colour), and themed (monochrome) app icons and a tile that
 switches with the theme (the desktop icon is the Android icon on its dark tile).
+
+### Long runs and large text (test builds)
+
+`RIDECTRL_TEST_SOAK=5` goes back to the first screen and opens the next tab or screen every 5 s, round and
+round (`RIDECTRL_TEST_SOAK_ONLY=a,b` only those steps; `blank` is a plain page to compare with), to watch
+memory, threads and file descriptors over 10 minutes. `RIDECTRL_TEST_FONT=1.25` or `CTRL_FONT_SCALE=1.25`
+scales text like the system's text size and prints `TEST overflow` lines for anything wider than the
+window. `CTRL_TEST_RELEASE=1` reports whether closed screens are freed (release.rs; `=0` keeps their
+handlers).

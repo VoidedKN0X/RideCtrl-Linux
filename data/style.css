@@ -4,12 +4,12 @@
 /* Shapes: cards and grouped lists 28 (Island), hero 30, controls 14, fields 16, dialogs 30, menus 16. */
 .card, list.boxed-list, .boxed-list { border-radius: 28px; background: var(--card-bg-color); border: none; box-shadow: none; }
 list.boxed-list > row { border-color: var(--ctrl-divider); }
-button:not(.circular):not(.flat):not(.pill):not(.chip):not(.ctrl-tab) { border-radius: 14px; }
+button:not(.circular):not(.flat):not(.pill):not(.chip):not(.ctrl-tab):not(.accent-button):not(.card-button):not(.ctrl-card):not(.field):not(.hero-button):not(.outline-button):not(.photo-button):not(.pin-key):not(.preset):not(.profile-button):not(.ring-button):not(.shutter):not(.thumb-button) { border-radius: 14px; }
 entry, .entry { border-radius: 16px; }
 .dim-label, .caption-muted { color: var(--ctrl-muted); opacity: 1; }
 /* Settings groups (Group): the label 16 in from the card's edge, the footer too. */
 preferencesgroup.ctrl-group > box > box.header { margin-left: 16px; margin-right: 16px; }
-preferencesgroup.ctrl-group > box > box.header label { font-family: monospace; font-weight: 400; font-size: 11px; letter-spacing: 1.7px; color: var(--ctrl-muted); }
+preferencesgroup.ctrl-group > box > box.header label { font-family: monospace; font-weight: 400; font-size: 8.25pt; letter-spacing: 1.7px; color: var(--ctrl-muted); }
 preferencesgroup > box > label.caption, preferencesgroup > box > box > label.caption { margin-left: 16px; }
 /* Row icons in small rounded tiles (GroupRow: 36, corners 12, icon 18, in the text colour). */
 image.row-tile { min-width: 36px; min-height: 36px; border-radius: 12px; background: var(--ctrl-raised); -gtk-icon-size: 18px; color: var(--window-fg-color); margin-right: 2px; }
@@ -42,7 +42,7 @@ progressbar > trough > progress { background: var(--accent-bg-color); }
 .ctrl-tabbar.solid { background: var(--ctrl-highest); }
 .ctrl-tab { min-width: 48px; min-height: 48px; padding: 0 14px; margin: 6px 0; border-radius: 999px; background: transparent; color: var(--ctrl-muted); box-shadow: none; transition: background 200ms, color 200ms; }
 .ctrl-tab.selected { background: var(--ctrl-tab-fill); color: var(--ctrl-tab-ink); padding: 0 18px; }
-.ctrl-tab-label { font-weight: 600; font-size: 14px; }
+.ctrl-tab-label { font-weight: 600; font-size: 10.5pt; }
 .tab-content > viewport > clamp > box { margin-bottom: 104px; }
 
 /* Sub screen top bars (ScreenTopBar): a 44 square back button with a thin edge, the title on the left
@@ -52,23 +52,23 @@ progressbar > trough > progress { background: var(--accent-bg-color); }
 headerbar.ctrl-backbar { padding: 12px 14px 8px 14px; min-height: 48px; background: var(--window-bg-color); box-shadow: none; }
 headerbar.ctrl-backbar .start > .square-button { margin-right: 6px; }
 headerbar.ctrl-backbar .square-button image { -gtk-icon-size: 20px; }
-.back-title { font-size: 18px; font-weight: 600; }
+.back-title { font-size: 13.5pt; font-weight: 600; }
 
 /* RideCtrl */
 /* CtrlWordmark: "RideCtrl", titleSmall in the muted tone. */
-.wordmark { font-weight: 600; font-size: 14px; color: var(--ctrl-muted); margin-left: 8px; }
+.wordmark { font-weight: 600; font-size: 10.5pt; color: var(--ctrl-muted); margin-left: 8px; }
 /* A tab's top bar (TabTitle): with the header bar's own 6, the wordmark 20 in and the profile picture 20
    from the right, like the content under it. */
 headerbar.tab-top { padding-left: 6px; padding-right: 14px; }
 /* TabTitle: headlineSmall, semibold. */
-.tab-title { font-size: 24px; font-weight: 600; }
+.tab-title { font-size: 18pt; font-weight: 600; }
 /* Section labels (CtrlType.Label): the system monospace font, 11, upper case, spaced. */
-.ctrl-label { font-family: monospace; font-weight: 400; font-size: 11px; letter-spacing: 1.7px; color: var(--ctrl-muted); }
-.mono { font-family: monospace; font-size: 12px; }
-.mono-strong { font-family: monospace; font-size: 12px; font-weight: 600; }
+.ctrl-label { font-family: monospace; font-weight: 400; font-size: 8.25pt; letter-spacing: 1.7px; color: var(--ctrl-muted); }
+.mono { font-family: monospace; font-size: 9pt; }
+.mono-strong { font-family: monospace; font-size: 9pt; font-weight: 600; }
 .accent { color: var(--accent-color); }
 .warning-text { color: var(--ctrl-warning); }
-.caption-heading { font-size: 12px; font-weight: 500; }
+.caption-heading { font-size: 9pt; font-weight: 500; }
 .profile-button { min-width: 44px; min-height: 44px; padding: 0; border-radius: 14px; background: var(--card-bg-color); border: 1px solid var(--ctrl-border); }
 .profile-badge { min-width: 10px; min-height: 10px; border-radius: 4px; background: var(--accent-bg-color); margin: 2px; }
 .accent-button { background: var(--ctrl-strong); color: var(--ctrl-on-strong); min-height: 56px; font-weight: 600; border-radius: 999px; padding: 0 22px; }
@@ -81,15 +81,15 @@ headerbar.tab-top { padding-left: 6px; padding-right: 14px; }
 .warning-icon { color: var(--ctrl-warning); }
 .message-tile { min-width: 72px; min-height: 72px; border-radius: 24px; background: var(--card-bg-color); }
 .avatar-tile { border-radius: 22px; background: var(--accent-bg-color); color: var(--accent-fg-color); min-width: 68px; min-height: 68px; }
-.footer-badges { font-family: monospace; font-weight: 400; font-size: 11px; letter-spacing: 1.7px; color: var(--ctrl-muted); }
+.footer-badges { font-family: monospace; font-weight: 400; font-size: 8.25pt; letter-spacing: 1.7px; color: var(--ctrl-muted); }
 /* Cards (CtrlCard, Island): solid blocks in the surface tone, 28 corners, no edge. */
 .ctrl-card { background: var(--card-bg-color); border-radius: 28px; padding: 16px; }
 button.card-button { padding: 16px; font-weight: normal; border-radius: 28px; }
 button.card-button:hover { background: color-mix(in srgb, var(--card-bg-color) 92%, var(--window-fg-color)); }
 .stat-tile { padding: 14px 16px; }
-.stat-value { font-size: 19px; font-weight: 600; font-feature-settings: "tnum"; }
+.stat-value { font-size: 14.25pt; font-weight: 600; font-feature-settings: "tnum"; }
 /* StatusTag: mono status text with its round dot, the accent when fine. */
-.status-text { color: var(--accent-color); font-weight: 500; font-size: 11px; letter-spacing: 1px; }
+.status-text { color: var(--accent-color); font-weight: 500; font-size: 8.25pt; letter-spacing: 1px; }
 .status-dot { min-width: 8px; min-height: 8px; border-radius: 999px; background: var(--accent-bg-color); }
 .status-tag.warning .status-text { color: var(--ctrl-warning); }
 .status-tag.warning .status-dot { background: var(--ctrl-warning); }
@@ -97,28 +97,28 @@ button.card-button:hover { background: color-mix(in srgb, var(--card-bg-color) 9
 .status-tag.error .status-dot { background: var(--error-color); }
 .status-tag.inactive .status-text { color: var(--ctrl-inactive); }
 .status-tag.inactive .status-dot { background: var(--ctrl-inactive); }
-.row-value { font-family: monospace; font-size: 12px; font-weight: 400; color: var(--ctrl-muted); }
+.row-value { font-family: monospace; font-size: 9pt; font-weight: 400; color: var(--ctrl-muted); }
 /* CtrlHeroCard: no box, a mono label row in the text colour over big content. */
 .hero-card { padding: 8px 4px; }
-.hero-card .mono-strong { font-size: 11px; letter-spacing: 1.7px; color: var(--window-fg-color); }
+.hero-card .mono-strong { font-size: 8.25pt; letter-spacing: 1.7px; color: var(--window-fg-color); }
 button.hero-button { padding: 0; font-weight: normal; border-radius: 22px; background: transparent; }
 /* CtrlType.Readout: mono, 40, semibold, tight. */
-.readout { font-family: monospace; font-size: 40px; font-weight: 600; letter-spacing: -1.6px; font-feature-settings: "tnum"; }
+.readout { font-family: monospace; font-size: 30pt; font-weight: 600; letter-spacing: -1.6px; font-feature-settings: "tnum"; }
 /* PulseRingHero: the ring with a line (17) and a quieter line under it. */
 .ring-hero { padding: 10px 8px; }
 button.ring-button { padding: 0; font-weight: normal; border-radius: 28px; background: transparent; }
-.hero-line { font-size: 17px; margin-top: 4px; }
+.hero-line { font-size: 12.75pt; margin-top: 4px; }
 .quick-tile { min-width: 52px; min-height: 52px; border-radius: 16px; background: var(--card-bg-color); }
 button.quick-add { padding: 6px 2px; font-weight: normal; }
 /* Forms (CtrlTextField: surface, the control outline, 16 corners; the accent when focused) */
 .field { background: var(--card-bg-color); border: 1px solid var(--ctrl-border); border-radius: 16px; padding: 8px 14px; min-height: 44px; }
 .field:focus-within { border-color: var(--accent-color); }
-.field-label { font-size: 12px; color: var(--ctrl-muted); }
+.field-label { font-size: 9pt; color: var(--ctrl-muted); }
 .field:focus-within .field-label { color: var(--accent-color); }
-.field-value { font-size: 16px; }
-entry.field-entry { background: transparent; box-shadow: none; outline: none; padding: 2px 0; min-height: 28px; font-size: 16px; }
-textview.field-text, textview.field-text text { background: transparent; font-size: 16px; }
-.field-hint { font-size: 16px; }
+.field-value { font-size: 12pt; }
+entry.field-entry { background: transparent; box-shadow: none; outline: none; padding: 2px 0; min-height: 28px; font-size: 12pt; }
+textview.field-text, textview.field-text text { background: transparent; font-size: 12pt; }
+.field-hint { font-size: 12pt; }
 button.picker { font-weight: normal; padding: 8px 14px; }
 button.picker:hover { background: color-mix(in srgb, var(--card-bg-color) 92%, var(--window-fg-color)); }
 /* Photos */
@@ -129,17 +129,17 @@ button.photo-button { border-radius: 16px; background: var(--card-bg-color); bor
 .camera-view { background: #000; }
 button.shutter { min-width: 76px; min-height: 76px; border-radius: 999px; background: var(--ctrl-strong); color: var(--ctrl-on-strong); padding: 0; }
 /* The premix calculator, made for the pump */
-button.preset { min-height: 64px; font-family: monospace; font-size: 22px; font-weight: 600; background: var(--card-bg-color); border: 1px solid var(--ctrl-border); border-radius: 16px; }
+button.preset { min-height: 64px; font-family: monospace; font-size: 16.5pt; font-weight: 600; background: var(--card-bg-color); border: 1px solid var(--ctrl-border); border-radius: 16px; }
 button.preset.on { background: var(--ctrl-strong); color: var(--ctrl-on-strong); border-color: transparent; }
-entry.big-field { background: transparent; box-shadow: none; outline: none; font-size: 30px; font-weight: 600; min-height: 48px; }
-.premix-result { font-size: 64px; font-weight: 700; letter-spacing: -3.2px; font-feature-settings: "tnum"; }
+entry.big-field { background: transparent; box-shadow: none; outline: none; font-size: 22.5pt; font-weight: 600; min-height: 48px; }
+.premix-result { font-size: 48pt; font-weight: 700; letter-spacing: -3.2px; font-feature-settings: "tnum"; }
 /* The app lock (AppLock.kt): the brand as a section label, keys as 22-cornered tiles in the surface tone. */
 .lock-badge { border-radius: 24px; background: var(--accent-bg-color); color: var(--accent-fg-color); min-width: 72px; min-height: 72px; }
-.brand { font-family: monospace; font-weight: 400; font-size: 11px; letter-spacing: 1.7px; color: var(--ctrl-muted); }
-.pin-dots { font-size: 28px; letter-spacing: 8px; color: var(--window-fg-color); }
-.pin-key { min-width: 72px; min-height: 56px; font-family: monospace; font-size: 26px; font-weight: 500; border-radius: 22px; }
+.brand { font-family: monospace; font-weight: 400; font-size: 8.25pt; letter-spacing: 1.7px; color: var(--ctrl-muted); }
+.pin-dots { font-size: 21pt; letter-spacing: 8px; color: var(--window-fg-color); }
+.pin-key { min-width: 72px; min-height: 56px; font-family: monospace; font-size: 19.5pt; font-weight: 500; border-radius: 22px; }
 button.pin-key.flat { background: var(--card-bg-color); border: 1px solid var(--ctrl-raised); }
-.section-title { font-size: 18px; font-weight: 600; }
+.section-title { font-size: 13.5pt; font-weight: 600; }
 
 /* What scrolls under the floating bar is blurred on the page background (Haze's backgroundColor),
    so a see-through page never shows through sharp (blurbar.rs). */

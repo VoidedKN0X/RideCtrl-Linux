@@ -148,5 +148,22 @@ pub fn page(win: &Window) -> adw::NavigationPage {
         let w = win.clone();
         gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(600), move || crate::ui::you::open_named(&w, &p));
     }
+    // RIDECTRL_TEST_SOAK=<secs> (test builds): every few seconds the next tab or screen, round and round,
+    // for long runs (soak.rs). "tab:<name>" picks a tab, the rest are RIDECTRL_PAGE screens.
+    #[cfg(feature = "testhooks")]
+    {
+        let steps = ["tab:garage", "tab:tools", "you", "settings", "backup", "premix", "economy", "parts", "addvehicle"]
+            .into_iter()
+            .map(|t| {
+                let w = win.clone();
+                let f: std::rc::Rc<dyn Fn()> = std::rc::Rc::new(move || match t.strip_prefix("tab:") {
+                    Some(tab) => w.select_tab(tab),
+                    None => crate::ui::you::open_named(&w, t),
+                });
+                (t, f)
+            })
+            .collect();
+        crate::ui::soak::start(win.widget(), "RIDECTRL_TEST_SOAK", "RIDECTRL_TEST_FONT", steps);
+    }
     adw::NavigationPage::builder().title("RideCtrl").tag("home").child(&overlay).build()
 }

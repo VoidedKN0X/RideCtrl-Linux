@@ -270,6 +270,7 @@ pub fn specs_page(win: &Window, vid: &str) -> adw::NavigationPage {
             tv.set_size_request(-1, 72);
             tv.buffer().set_text(&existing.value);
             let s2 = save.clone();
+            forms::release_buffer(&tv);
             tv.buffer().connect_changed(move |_| s2.set_sensitive(true));
             b.append(&tv);
             col.append(&b);
@@ -310,5 +311,5 @@ pub fn specs_page(win: &Window, vid: &str) -> adw::NavigationPage {
     tv.add_top_bar(&BackBar::new(t("Specs sheet")).hb);
     tv.set_content(Some(&scrolled(&col)));
     tv.add_bottom_bar(&adw::Clamp::builder().maximum_size(640).child(&save).build());
-    adw::NavigationPage::builder().title(t("Specs sheet")).tag("specs").child(&tv).build()
+    adw::NavigationPage::builder().title(t("Specs sheet")).child(&tv).build()
 }

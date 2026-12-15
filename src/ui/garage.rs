@@ -134,7 +134,7 @@ pub fn vehicle_page(win: &Window, id: &str) -> adw::NavigationPage {
     title.pack_end(&square_button("document-edit-symbolic", t("Edit vehicle"), move || vehicle_edit(&w, Some(&vid))));
     tv.add_top_bar(&title.hb);
     tv.set_content(Some(&body));
-    adw::NavigationPage::builder().title(name).tag("vehicle").child(&tv).build()
+    adw::NavigationPage::builder().title(name).child(&tv).build()
 }
 
 fn dashboard(win: &Window, col: &gtk::Box, id: &str, title: &BackBar, show_vin: &Rc<std::cell::Cell<bool>>) {

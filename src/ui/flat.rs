@@ -2,8 +2,10 @@
 //! A drawing kept as a texture: [Flat] wraps a cairo drawing (a DrawingArea) and, whenever it is
 //! drawn again, renders it once into a texture at the screen's scale. GTK keeps a cairo drawing as
 //! a cairo node that the GPU renderer uploads again every frame, so a big drawing in a scrolling
-//! page (the Garage's Pulse ring) costs time on every frame of the scroll; a texture is uploaded
+//! page (a Pulse ring) costs time on every frame of the scroll; a texture is uploaded
 //! once and reused. Nothing changes in how it looks.
+//!
+//! Shared and identical in every Ctrl app (from RideCtrl): `Glow::new(&Flat::new(&area), 14.0, …)`.
 
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
@@ -17,7 +19,7 @@ mod imp {
 
     #[glib::object_subclass]
     impl ObjectSubclass for Flat {
-        const NAME: &'static str = "RideFlat";
+        const NAME: &'static str = "CtrlFlat";
         type Type = super::Flat;
         type ParentType = gtk::Widget;
 
