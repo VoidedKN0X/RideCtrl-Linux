@@ -22,6 +22,24 @@
     </ul>
   </description>
   <launchable type="desktop-id">com.vknxworks.RideCtrl.desktop</launchable>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Your garage</caption>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/RideCtrl-Linux/main/data/screenshots/1-garage.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>A vehicle at a glance</caption>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/RideCtrl-Linux/main/data/screenshots/2-vehicle.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>The fuel log</caption>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/RideCtrl-Linux/main/data/screenshots/3-fuel.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Fuel economy</caption>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/RideCtrl-Linux/main/data/screenshots/4-economy.png</image>
+    </screenshot>
+  </screenshots>
   <url type="homepage">https://github.com/VoidedKN0X/RideCtrl-Linux</url>
   <url type="bugtracker">https://github.com/VoidedKN0X/RideCtrl-Linux/issues</url>
   <url type="vcs-browser">https://github.com/VoidedKN0X/RideCtrl-Linux</url>

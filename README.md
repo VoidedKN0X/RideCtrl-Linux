@@ -7,6 +7,10 @@ offline maintenance, fuel and mod log for your scooter, motorbike or car, for Li
 (postmarketOS/Alpine, Phosh). Written in Rust with the Android app's Ctrl Tonal look. No
 Android runtime, no emulation, no web view. It never goes online.
 
+## Screenshots
+
+<p><img src="data/screenshots/1-garage.png" width="200" alt="Your garage"> <img src="data/screenshots/2-vehicle.png" width="200" alt="A vehicle at a glance"> <img src="data/screenshots/3-fuel.png" width="200" alt="The fuel log"></p>
+
 ## Install on your phone (postmarketOS / Alpine, aarch64)
 
 **With apk (recommended).** Add the [Ctrl apk repository](https://github.com/VoidedKN0X/ctrl-apk) to the phone once (three commands, in its README), then:
