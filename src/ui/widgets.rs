@@ -374,7 +374,9 @@ pub fn stat_tile(label_text: &str, value: &str, sub: Option<&str>) -> gtk::Box {
     c.add_css_class("stat-tile");
     c.set_hexpand(true);
     c.append(&ctrl_label(label_text));
-    let v = gtk::Label::builder().label(value).xalign(0.0).css_classes(["stat-value"]).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).build();
+    // A tile too narrow for "5.23 L/100 km" wraps before the unit, never leaving "km" alone below.
+    let value = value.replace("L/100 km", "L/\u{2060}100\u{a0}km");
+    let v = gtk::Label::builder().label(&value).xalign(0.0).css_classes(["stat-value"]).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).build();
     c.append(&v);
     if let Some(s) = sub {
         c.append(&gtk::Label::builder().label(s).xalign(0.0).css_classes(["mono", "dim-label"]).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).build());

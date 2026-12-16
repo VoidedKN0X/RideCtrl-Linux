@@ -499,7 +499,7 @@ pub fn economy_page(win: &Window) -> adw::NavigationPage {
             let c = card();
             c.append(&ctrl_label(&f("Average per vehicle ({unit})", &[("unit", &fmt.consumption_unit())])));
             let fm = fmt.clone();
-            c.append(&charts::bar_chart(rows.iter().map(|(v, _, a)| (v.name.chars().take(10).collect(), a.map(|x| fmt.consumption_value(x)).unwrap_or(0.0))).collect(), move |v| fm.num(Some(v), 1)));
+            c.append(&charts::bar_chart(rows.iter().map(|(v, _, a)| (v.name.clone(), a.map(|x| fmt.consumption_value(x)).unwrap_or(0.0))).collect(), move |v| fm.num(Some(v), 1)));
             col.append(&c);
         }
         for (v, segs, avg) in rows {
