@@ -1,6 +1,6 @@
 [package]
 name = "ridectrl"
-version = "1.0.6"
+version = "1.0.7"
 edition = "2024"
 license = "GPL-3.0-only"
 description = "RideCtrl for Linux phones: an offline maintenance, fuel and mod log for your scooter, motorbike or car (GTK4/libadwaita)"
