@@ -2,6 +2,7 @@ pub mod autobackup;
 pub mod backup;
 pub mod date;
 pub mod keys;
+pub mod guard;
 pub mod lock;
 pub mod model;
 pub mod paths;

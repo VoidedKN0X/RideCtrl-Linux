@@ -73,9 +73,18 @@ impl Window {
     pub fn pop(&self) {
         self.0.nav.pop();
     }
+    /// Messages sit above the floating tab bar while the tabs show, not on it.
+    fn lift_toasts(&self) {
+        if self.0.nav.visible_page().and_then(|p| p.tag()).is_some_and(|t| t == "home") {
+            self.0.toasts.add_css_class("above-bar");
+        } else {
+            self.0.toasts.remove_css_class("above-bar");
+        }
+    }
     pub fn toast(&self, text: &str) {
         let toast = adw::Toast::new(&glib::markup_escape_text(text));
         toast.set_timeout(3);
+        self.lift_toasts();
         self.0.toasts.add_toast(toast);
     }
     pub fn set_select_tab(&self, f: Rc<dyn Fn(&str)>) {

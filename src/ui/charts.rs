@@ -183,7 +183,21 @@ pub fn time_chart(points: Vec<(Date, f64)>, average: Option<f64>, average_label:
                 let l = layout(w, lbl, 8.5, true, false);
                 let (tw, th) = size(&l);
                 set(cr, p.text, 1.0);
-                show(cr, &l, left + cw - tw, (ay - th - 2.0).max(0.0));
+                // Where the line of values doesn't run through it: right or left end of the average
+                // line, above or below it (above on the right when it can't be avoided).
+                let spots = [(left + cw - tw, (ay - th - 2.0).max(0.0)), (left + cw - tw, ay + 3.0), (left, (ay - th - 2.0).max(0.0)), (left, ay + 3.0)];
+                let crossed = |&(lx, ly): &(f64, f64)| {
+                    sorted.windows(2).any(|w| {
+                        let ((x0, y0), (x1, y1)) = ((x(w[0].0), y(w[0].1)), (x(w[1].0), y(w[1].1)));
+                        (0..=16).any(|i| {
+                            let t = i as f64 / 16.0;
+                            let (px, py) = (x0 + (x1 - x0) * t, y0 + (y1 - y0) * t);
+                            px > lx - 4.0 && px < lx + tw + 4.0 && py > ly - 3.0 && py < ly + th + 3.0
+                        })
+                    })
+                };
+                let (lx, ly) = spots.iter().find(|s| !crossed(s)).copied().unwrap_or(spots[0]);
+                show(cr, &l, lx, ly);
             }
         }
         set(cr, p.accent, 1.0);
