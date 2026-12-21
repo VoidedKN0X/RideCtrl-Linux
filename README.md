@@ -1,6 +1,6 @@
 # RideCtrl for Linux phones
 
-[![Tests](https://github.com/VoidedKN0X/RideCtrl-Linux/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/VoidedKN0X/RideCtrl-Linux/actions/workflows/ci.yml)
+[![Tests](https://github.com/VoidedKN0X/RideCtrl-Linux/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/VoidedKN0X/RideCtrl-Linux/actions/workflows/ci.yml) [![Latest release](https://img.shields.io/github/v/release/VoidedKN0X/RideCtrl-Linux?label=release)](https://github.com/VoidedKN0X/RideCtrl-Linux/releases/latest) [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
 A native GTK4/libadwaita version of [RideCtrl](https://github.com/VoidedKN0X/RideCtrl), the
 offline maintenance, fuel and mod log for your scooter, motorbike or car, for Linux phones
@@ -10,35 +10,6 @@ Android runtime, no emulation, no web view. It never goes online.
 ## Screenshots
 
 <p><img src="data/screenshots/1-garage.png" width="200" alt="Your garage"> <img src="data/screenshots/2-vehicle.png" width="200" alt="A vehicle at a glance"> <img src="data/screenshots/3-fuel.png" width="200" alt="The fuel log"></p>
-
-## Install on your phone (postmarketOS / Alpine, aarch64)
-
-**With apk (recommended).** Add the [Ctrl apk repository](https://github.com/VoidedKN0X/ctrl-apk) to the phone once (three commands, in its README), then:
-
-```sh
-sudo apk add ridectrl
-```
-
-It installs in `/usr` with everything it needs, and updates with the rest of the system (`sudo apk upgrade`, or GNOME Software's updates).
-
-**Or by hand, from a release:**
-
-Download `RideCtrl-Linux-<version>-aarch64-alpine.tar.gz` from the
-[latest release](https://github.com/VoidedKN0X/RideCtrl-Linux/releases/latest), then on the phone:
-
-```sh
-sudo apk add gtk4.0 libadwaita gnome-keyring gstreamer gst-plugins-base
-tar xzf RideCtrl-Linux-*-aarch64-alpine.tar.gz && cd RideCtrl-Linux-*-aarch64-alpine
-sh install.sh
-```
-
-(GStreamer and its base plugins are only used by **Camera** next to the photos; postmarketOS
-with Phosh already has them, with the camera through PipeWire/libcamera.)
-
-On the **Garage** tab, tap **+** and add your vehicle. For a 2-stroke keep **Start with the
-scooter service list** on (for a 4-stroke, **Start with the 4-stroke scooter service list**), then
-fill in your own intervals under **Maintenance**. Log fills with **Fuel** on the dashboard; fill up
-to the top and mark **Filled up**: consumption shows from the second full fill.
 
 ## Features
 
@@ -123,6 +94,54 @@ automatic backups are on, RideCtrl keeps running after you close its window and 
 phone (without a window). The reminder check runs once a day from 09:00 and a few seconds after
 every change to your logs; the automatic backup runs when it's due, from 03:00.
 
+## Install on your phone (postmarketOS / Alpine, aarch64)
+
+**With apk (recommended).** Add the [Ctrl apk repository](https://github.com/VoidedKN0X/ctrl-apk) to the phone once (three commands, in its README), then:
+
+```sh
+sudo apk add ridectrl
+```
+
+It installs in `/usr` with everything it needs, and updates with the rest of the system (`sudo apk upgrade`, or GNOME Software's updates).
+
+**Or by hand, from a release:**
+
+Download `RideCtrl-Linux-<version>-aarch64-alpine.tar.gz` from the
+[latest release](https://github.com/VoidedKN0X/RideCtrl-Linux/releases/latest), then on the phone:
+
+```sh
+sudo apk add gtk4.0 libadwaita gnome-keyring gstreamer gst-plugins-base
+tar xzf RideCtrl-Linux-*-aarch64-alpine.tar.gz && cd RideCtrl-Linux-*-aarch64-alpine
+sh install.sh
+```
+
+(GStreamer and its base plugins are only used by **Camera** next to the photos; postmarketOS
+with Phosh already has them, with the camera through PipeWire/libcamera.)
+
+On the **Garage** tab, tap **+** and add your vehicle. For a 2-stroke keep **Start with the
+scooter service list** on (for a 4-stroke, **Start with the 4-stroke scooter service list**), then
+fill in your own intervals under **Maintenance**. Log fills with **Fuel** on the dashboard; fill up
+to the top and mark **Filled up**: consumption shows from the second full fill.
+
+## Built by GitHub
+
+**Built by GitHub, not on a personal computer.** Releases are built by [GitHub Actions](.github/workflows/ci.yml)
+from the code in this repository, natively on aarch64 in Alpine edge, after the tests pass; the job that
+builds has no secrets and the job that publishes runs none of the app's code.
+
+**Check a download.** Compare `sha256sum RideCtrl-Linux-<version>-aarch64-alpine.tar.gz` with the SHA-256 in
+the release notes, and check where it was built with the [GitHub CLI](https://cli.github.com/):
+`gh attestation verify RideCtrl-Linux-<version>-aarch64-alpine.tar.gz -R VoidedKN0X/RideCtrl-Linux --signer-workflow VoidedKN0X/ctrl-apk/.github/workflows/app-release.yml`
+(the release workflow is shared by all Ctrl apps and lives in the Ctrl apk repository).
+
+## Privacy
+
+RideCtrl has no server of its own and no analytics. It only talks to the servers and services you set up or that the app is for, and sends your data, sign-ins and keys nowhere else.
+
+## Security
+
+Found a security problem? Please don't open a public issue: [report it privately](https://github.com/VoidedKN0X/RideCtrl-Linux/security/advisories/new). [SECURITY.md](SECURITY.md) says what counts, which versions get fixes and how releases are built and protected.
+
 ## Development
 
 Building from source and testing: [DEVELOPMENT.md](DEVELOPMENT.md).
@@ -186,13 +205,6 @@ Native apps for self-hosted services and everyday tools, all with the same desig
 | WakeCtrl | Keep the screen awake, per app or while charging | [WakeCtrl](https://github.com/VoidedKN0X/WakeCtrl) | – |
 | WrtCtrl | Manage your OpenWrt router | [WrtCtrl](https://github.com/VoidedKN0X/WrtCtrl) | [WrtCtrl-Linux](https://github.com/VoidedKN0X/WrtCtrl-Linux) |
 
-## Built by GitHub
+## License
 
-**Built by GitHub, not on a personal computer.** Releases are built by [GitHub Actions](.github/workflows/ci.yml)
-from the code in this repository, natively on aarch64 in Alpine edge, after the tests pass; the job that
-builds has no secrets and the job that publishes runs none of the app's code.
-
-**Check a download.** Compare `sha256sum RideCtrl-Linux-<version>-aarch64-alpine.tar.gz` with the SHA-256 in
-the release notes, and check where it was built with the [GitHub CLI](https://cli.github.com/):
-`gh attestation verify RideCtrl-Linux-<version>-aarch64-alpine.tar.gz -R VoidedKN0X/RideCtrl-Linux --signer-workflow VoidedKN0X/ctrl-apk/.github/workflows/app-release.yml`
-(the release workflow is shared by all Ctrl apps and lives in the Ctrl apk repository).
+RideCtrl for Linux is free software under the GNU General Public License v3 (GPL-3.0-only). See [LICENSE](LICENSE).
