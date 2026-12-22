@@ -4,6 +4,10 @@ What changed in each release of RideCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.RideCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.11 (2026-12-22)
+
+The field for how much you filled up is called Menge in German and Quantité in French instead of a sum of money, and the costs and yearly report of an electric vehicle say Charging instead of Fuel.
+
 ## v1.0.10 (2026-12-22)
 
 Electric vehicles have their own charging log in kWh, with kWh/100 km and the price per kWh at home and at public chargers, and backups from the Android app keep them as charges. A fuel log from another app or a spreadsheet can be brought in from a CSV file. Icons that were blank or solid are drawn properly again.
