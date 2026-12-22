@@ -19,16 +19,18 @@ pub fn get() -> Option<adw::Application> {
     APP.with(|a| a.borrow().clone())
 }
 
-pub fn notify(id: &str, n: &gio::Notification) {
+/// Through NtfyCtrl when it does the background work (a tap then reaches RideCtrl even after the
+/// process that sent it has ended); otherwise the system's own way, as before.
+pub fn notify(id: &str, n: &mut crate::ntfyctrl::Note) {
     if let Some(app) = get() {
         n.set_icon(&gio::ThemedIcon::new(crate::APP_ID));
-        app.send_notification(Some(id), n);
+        crate::ntfyctrl::send(&app, Some(id), n);
     }
 }
 
 pub fn withdraw(id: &str) {
     if let Some(app) = get() {
-        app.withdraw_notification(id);
+        crate::ntfyctrl::withdraw(&app, id);
     }
 }
 

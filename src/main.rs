@@ -21,6 +21,7 @@ mod camera;
 mod data;
 mod events;
 mod i18n;
+mod ntfyctrl;
 mod pdf;
 mod rt;
 mod theme;
@@ -96,6 +97,8 @@ fn main() -> glib::ExitCode {
         let s = data::settings::load();
         theme::init("/com/vknxworks/RideCtrl", &s.theme, s.wallpaper_colour, s.reduce_transparency);
         install_actions(app);
+        // NtfyCtrl's timer wakes RideCtrl (without a window) for the daily reminder check and the backup.
+        ntfyctrl::install_action(app, bg::on_wake);
         // Kept running from the start while reminders or automatic backups need it (--background).
         bg::update();
         // The logs are read on a worker thread (the keyring may take a moment).

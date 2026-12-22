@@ -42,12 +42,14 @@ fn build(win: &Window, col: &gtk::Box, busy: &adw::Spinner) {
     let s = settings::load();
     let (g, lb) = list_group(Some(t("Backup")), Some(t("Saved where you choose with the file chooser; sync it to your own server if you like. It holds your logs, photos and units, never the app lock PIN. Restoring replaces everything on this phone.")));
     let (w, b) = (win.clone(), busy.clone());
-    lb.append(&nav_row(t("Back up to a file"), Some(&f("{vehicles} vehicles, {photos} photos, as a .zip", &[("vehicles", &data.vehicles.len()), ("photos", &data.photo_names().len())])), Some("document-save-symbolic"), move || start_backup(&w, &b, None)));
-    let (w, b) = (win.clone(), busy.clone());
-    lb.append(&nav_row(t("Encrypted backup"), Some(t("Locked with a password (AES-256-GCM, PBKDF2). Recommended: it holds frame numbers, plates and documents.")), Some("system-lock-screen-symbolic"), move || {
+    // The password-protected backup comes first (it holds frame numbers, plates and documents); the
+    // plain one stays, for other programs, with what that means said beside it.
+    lb.append(&nav_row(t("Back up to a file"), Some(&f("{vehicles} vehicles, {photos} photos, locked with a password (AES-256-GCM, PBKDF2)", &[("vehicles", &data.vehicles.len()), ("photos", &data.photo_names().len())])), Some("system-lock-screen-symbolic"), move || {
         let (w2, b2) = (w.clone(), b.clone());
         password_dialog(&w, t("Backup password"), &f("At least {n} characters. It can't be recovered: without it the backup can't be opened.", &[("n", &MIN_PASSWORD)]), true, move |pw| start_backup(&w2, &b2, Some(pw)));
     }));
+    let (w, b) = (win.clone(), busy.clone());
+    lb.append(&nav_row(t("Back up without a password"), Some(t("A plain .zip any program can open: whoever gets the file can read your frame numbers, plates and documents.")), Some("document-save-symbolic"), move || start_backup(&w, &b, None)));
     let (w, b) = (win.clone(), busy.clone());
     lb.append(&nav_row(t("Restore from a file"), Some(t("A .zip or encrypted .ridectrl backup")), Some("document-revert-symbolic"), move || restore(&w, &b)));
     col.append(&g);

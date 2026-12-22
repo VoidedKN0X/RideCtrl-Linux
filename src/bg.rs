@@ -18,6 +18,54 @@ thread_local! {
     static CHECK_SOON: RefCell<Option<glib::SourceId>> = const { RefCell::new(None) };
     static BACKING_UP: Cell<bool> = const { Cell::new(false) };
     static STARTED: Cell<bool> = const { Cell::new(false) };
+    /// What keeps a process alive that NtfyCtrl started only for a check, until the check is done.
+    static WOKEN: RefCell<Option<crate::ntfyctrl::Work>> = const { RefCell::new(None) };
+}
+
+/// NtfyCtrl's shared timer does the daily checks (it is installed and switched on), so RideCtrl
+/// doesn't stay running for them.
+pub fn via_ntfyctrl() -> bool {
+    crate::ntfyctrl::in_use()
+}
+
+/// What RideCtrl hands to NtfyCtrl: a wake-up at the reminder hour and one at the backup hour.
+fn registration(reminders: bool, backups: bool) -> crate::ntfyctrl::Registration {
+    let mut extra = vec![];
+    if reminders {
+        extra.push(crate::ntfyctrl::Extra { kind: "reminders".into(), every_min: 0, first_after_s: 60, daily_at_min: Some(reminders::CHECK_HOUR * 60) });
+    }
+    if backups {
+        extra.push(crate::ntfyctrl::Extra { kind: "backup".into(), every_min: 0, first_after_s: 120, daily_at_min: Some(autobackup::RUN_HOUR * 60) });
+    }
+    crate::ntfyctrl::Registration {
+        name: "RideCtrl",
+        enabled: reminders || backups,
+        topics: vec![],
+        check_every_min: 0,
+        first_check_after_s: 0,
+        push_min_gap_s: 0,
+        extra_checks: extra,
+        resident: false,
+        background_args: vec![],
+        categories: vec![],
+        settings_action: String::new(),
+    }
+}
+
+/// NtfyCtrl woke RideCtrl (without a window when it wasn't running): the same checks the minute
+/// timer makes, then the process is let go again.
+pub fn on_wake(_trigger: crate::ntfyctrl::Trigger, work: crate::ntfyctrl::Work) {
+    WOKEN.with(|w| w.replace(Some(work)));
+    // The logs may still be loading in a process that has just started: then the first tick does it.
+    if store::ready() {
+        tick();
+    }
+}
+
+fn woken_done() {
+    if let Some(w) = WOKEN.with(|w| w.borrow_mut().take()) {
+        w.finish();
+    }
 }
 
 /// Whether RideCtrl has to keep running (and start at login): reminders on, or automatic backups,
@@ -29,7 +77,15 @@ pub fn wanted() -> bool {
 
 /// Keeps the app running with the window closed while background work is wanted.
 pub fn update() {
-    let want = wanted();
+    let handed_over = via_ntfyctrl();
+    let s = settings::load();
+    if handed_over && wanted() {
+        crate::ntfyctrl::register(&registration(s.reminders, s.auto_backup != settings::AutoBackupEvery::Off && s.auto_backup_folder.is_some()));
+    } else {
+        crate::ntfyctrl::unregister();
+    }
+    // With NtfyCtrl doing the timing, RideCtrl neither stays running nor starts at login.
+    let want = wanted() && !handed_over;
     if let Some(app) = crate::app::get() {
         HOLD.with(|h| {
             let mut h = h.borrow_mut();
@@ -83,6 +139,9 @@ fn tick() {
     if !store::ready() {
         return;
     }
+    // Woken by NtfyCtrl for this: let the process go when the checks are done (after the backup,
+    // when one is written now).
+    let woken = WOKEN.with(|w| w.borrow().is_some());
     let (h, _) = date::now_hm();
     // The daily reminder check.
     if reminders::enabled() && !store::unreadable() && h >= reminders::CHECK_HOUR {
@@ -101,8 +160,11 @@ fn tick() {
             |_| {
                 BACKING_UP.with(|b| b.set(false));
                 crate::events::emit(crate::events::Event::Backup);
+                woken_done();
             },
         );
+    } else if woken && !BACKING_UP.with(|b| b.get()) {
+        woken_done();
     }
 }
 
@@ -121,4 +183,21 @@ pub fn data_changed() {
         });
         c.replace(Some(id));
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn what_ntfyctrl_is_asked_to_do() {
+        let r = registration(true, true);
+        assert!(r.enabled && !r.resident && r.topics.is_empty() && r.check_every_min == 0);
+        assert_eq!(r.extra_checks.iter().map(|x| (x.kind.as_str(), x.daily_at_min, x.every_min)).collect::<Vec<_>>(), [("reminders", Some(540), 0), ("backup", Some(180), 0)]);
+        let r = registration(true, false);
+        assert_eq!(r.extra_checks.iter().map(|x| x.kind.as_str()).collect::<Vec<_>>(), ["reminders"]);
+        let r = registration(false, true);
+        assert_eq!(r.extra_checks.iter().map(|x| x.kind.as_str()).collect::<Vec<_>>(), ["backup"]);
+        assert!(!registration(false, false).enabled);
+    }
 }

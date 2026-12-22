@@ -21,6 +21,7 @@ pub fn open_named(w: &Window, name: &str) {
     let nth = |s: &str| data.vehicles.get(s.parse::<usize>().unwrap_or(0)).map(|v| v.id.clone());
     match name {
         "you" => w.push(&page(w)),
+        "toast" => w.toast("A message that is long enough to wrap over two lines"),
         "settings" => w.push(&crate::ui::settings::page(w)),
         "backup" => w.push(&crate::ui::backup::page(w)),
         "premix" => w.push(&crate::ui::fuel::premix_page(w, None)),

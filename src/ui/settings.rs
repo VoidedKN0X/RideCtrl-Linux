@@ -150,7 +150,12 @@ fn build(win: &Window, col: &gtk::Box) {
             crate::bg::data_changed();
         }
     }));
-    g.add(&switch_row(t("Run in the background"), Some(t("Keeps RideCtrl running after you close it and starts it when you log in, for reminders and automatic backups. When off, they only happen while RideCtrl is open.")), Some("system-run-symbolic"), s.run_in_background, |on| {
+    let bg_sub = if crate::bg::via_ntfyctrl() {
+        t("NtfyCtrl wakes RideCtrl once a day for reminders and automatic backups, so it doesn't stay running. When off, they only happen while RideCtrl is open.")
+    } else {
+        t("Keeps RideCtrl running after you close it and starts it when you log in, for reminders and automatic backups. When off, they only happen while RideCtrl is open.")
+    };
+    g.add(&switch_row(t("Run in the background"), Some(bg_sub), Some("system-run-symbolic"), s.run_in_background, |on| {
         set(|s| s.run_in_background = on);
         crate::bg::update();
     }));

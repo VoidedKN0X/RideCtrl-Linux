@@ -161,6 +161,11 @@ pub fn local_ms(d: Date, hour: u32, minute: u32) -> i64 {
 
 /// The current local hour and minute.
 pub fn now_hm() -> (u32, u32) {
+    // Test builds: RIDECTRL_TEST_HOUR=10 makes it that hour (the daily checks wait for 09:00 and 03:00).
+    #[cfg(feature = "testhooks")]
+    if let Some(h) = crate::hook!("RIDECTRL_TEST_HOUR").ok().and_then(|h| h.parse::<u32>().ok()).filter(|h| *h < 24) {
+        return (h, 0);
+    }
     let (_, h, m) = local_parts(now_ms());
     (h, m)
 }

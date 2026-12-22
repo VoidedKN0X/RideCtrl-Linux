@@ -7,7 +7,6 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-use gtk::gio;
 use gtk::prelude::*;
 
 use crate::data::model::AppData;
@@ -100,10 +99,10 @@ fn post(key: &str, vehicle: &str, title: &str, text: &str, action: &str) {
     if !locked && !vehicle.trim().is_empty() {
         shown_text = if shown_text.is_empty() { vehicle.to_string() } else { format!("{vehicle} · {shown_text}") };
     }
-    let n = gio::Notification::new(&shown_title);
+    let mut n = crate::ntfyctrl::Note::new(&shown_title);
     n.set_body(Some(&shown_text));
     n.set_default_action_and_target_value("app.open-action", Some(&action.to_variant()));
-    crate::app::notify(&notification_id(key), &n);
+    crate::app::notify(&notification_id(key), &mut n);
 }
 
 fn notification_id(key: &str) -> String {

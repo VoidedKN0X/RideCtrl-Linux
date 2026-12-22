@@ -53,7 +53,7 @@ Everything RideCtrl for Android does, on a Linux phone:
 - **Costs:** total cost of ownership per vehicle, per category and per year, and cost per km.
 - **Yearly report as a PDF**, made on your phone: km ridden, fuel, costs per category, services,
   mods and tyres fitted for a vehicle and a year of your choice.
-- **Backup** to one file with every photo, optionally **encrypted** with a password (AES-256-GCM,
+- **Backup** to one file with every photo, **encrypted** with a password by default (a plain .zip stays possible; AES-256-GCM,
   PBKDF2-HMAC-SHA256 with 600,000 rounds); restore from it; **CSV export** for spreadsheets. The
   files are the Android app's own format, so backups move between your Android phone and your
   Linux phone in both directions.
@@ -93,6 +93,11 @@ Reminders and automatic backups run in RideCtrl's own background process: while 
 automatic backups are on, RideCtrl keeps running after you close its window and starts with your
 phone (without a window). The reminder check runs once a day from 09:00 and a few seconds after
 every change to your logs; the automatic backup runs when it's due, from 03:00.
+
+With [NtfyCtrl](https://github.com/VoidedKN0X/NtfyCtrl-Linux) installed and switched on, RideCtrl
+doesn't stay running for this: NtfyCtrl's one small service wakes it at 09:00 and 03:00 (without a
+window), it checks, notifies or writes the backup, and ends again. Without NtfyCtrl everything
+works as described above.
 
 ## Install on your phone (postmarketOS / Alpine, aarch64)
 
@@ -212,3 +217,21 @@ Native apps for self-hosted services and everyday tools, all with the same desig
 ## License
 
 RideCtrl for Linux is free software under the GNU General Public License v3 (GPL-3.0-only). See [LICENSE](LICENSE).
+
+## Licence
+
+GPL-3.0, like RideCtrl for Android: see [LICENSE](LICENSE).
+
+## What can't exist on Phosh
+
+**Hide in screenshots** and **Hide in recent apps**: Wayland compositors give apps no way to keep their
+window out of screenshots or the app switcher, so those two switches are left out. **Exact alarms**
+are an Android permission: reminders are checked once a day from 09:00 (and right after a change to
+your logs), not at a time to the minute. **Battery optimisation advice** ("unrestricted battery use")
+is an Android setting; on Linux RideCtrl keeps running in the background while reminders or automatic
+backups are on, or lets NtfyCtrl wake it. A check that falls while the phone sleeps happens when it
+wakes. **The phone's screen lock for "Forgot PIN?"**: there is no API for apps to ask for it, so the
+reset is confirmed in the app. **Android's share sheet** doesn't exist: exports and backups are saved
+through the file chooser. **Home-screen shortcuts** are the desktop file's actions (`ridectrl --shortcut fuel`,
+`premix`, `temp`). **Per-app language** is an Android setting; RideCtrl follows the phone's
+language. **"Colour from wallpaper"** uses the accent colour chosen in the phone's settings.
