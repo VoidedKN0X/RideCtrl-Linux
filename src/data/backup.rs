@@ -351,16 +351,22 @@ pub fn csv(data: &AppData, log: CsvLog, currency: &str) -> String {
                 txt(&format!("oil_cost_{currency}")),
                 txt("station"),
                 txt("notes"),
+                txt("kwh"),
+                txt(&format!("price_per_kwh_{currency}")),
+                txt("at_home"),
             ]);
+            let electric: HashSet<&str> = data.vehicles.iter().filter(|v| v.is_electric()).map(|v| v.id.as_str()).collect();
             let mut list: Vec<_> = data.fuel.iter().collect();
             list.sort_by(|a, b| a.date.cmp(&b.date));
             for f in list {
+                let ev = electric.contains(f.vehicle_id.as_str());
+                let only = |v: Option<f64>, on: bool| Cell::Num(v.filter(|_| on));
                 sb += &row(&[
                     vname(&f.vehicle_id),
                     txt(&f.date),
                     Cell::Num(f.odometer),
-                    Cell::Num(Some(f.litres)),
-                    Cell::Num(f.price_per_litre),
+                    only(Some(f.litres), !ev),
+                    only(f.price_per_litre, !ev),
                     Cell::Num(f.total),
                     Cell::Bool(f.full_tank),
                     f.premix_ratio.map(|r| txt(&format!("{r}:1"))).unwrap_or(Cell::Int(None)),
@@ -368,6 +374,9 @@ pub fn csv(data: &AppData, log: CsvLog, currency: &str) -> String {
                     Cell::Num(f.oil_cost),
                     txt(&f.station),
                     txt(&f.notes),
+                    only(Some(f.litres), ev),
+                    only(f.price_per_litre, ev),
+                    f.at_home.map(Cell::Bool).unwrap_or(Cell::Int(None)),
                 ]);
             }
         }
@@ -460,6 +469,34 @@ mod tests {
         assert!(is_encrypted(&e));
         assert_eq!(decrypt(&e, "password1").unwrap(), b"hello zip");
         assert_eq!(decrypt(&e, "wrong-one"), Err(BackupError::WrongPassword));
+    }
+
+    /// A backup RideCtrl for Android 0.15.0 wrote, with fills and charges: read and written again
+    /// it holds the same, and its fuel CSV is the same text.
+    #[test]
+    fn android_charges() {
+        let got = read(include_bytes!("../../tests/data/android-0.15.0.zip"), None).unwrap();
+        let d = got.manifest.data;
+        assert!(d.vehicles[1].is_electric() && !d.vehicles[0].is_electric());
+        assert_eq!(d.fuel.iter().map(|e| e.at_home).collect::<Vec<_>>(), [None, None, Some(true), Some(false), Some(true), None]);
+        let again = read(&build(&d, &Settings::default(), None).unwrap(), None).unwrap();
+        assert_eq!(again.manifest.data, d);
+        assert_eq!(csv(&d, CsvLog::Fuel, "EUR"), include_str!("../../tests/data/android-0.15.0.csv"));
+        if let Ok(dir) = std::env::var("RIDE_INTEROP") {
+            let dir = std::path::PathBuf::from(dir);
+            assert_eq!(read(&std::fs::read(dir.join("android.ridectrl")).unwrap(), Some("password1")).unwrap().manifest.data, d);
+            std::fs::write(dir.join("linux.zip"), build(&d, &Settings::default(), None).unwrap()).unwrap();
+            std::fs::write(dir.join("linux.ridectrl"), build(&d, &Settings::default(), Some("password1")).unwrap()).unwrap();
+            std::fs::write(dir.join("linux.csv"), csv(&d, CsvLog::Fuel, "EUR")).unwrap();
+        }
+    }
+
+    /// Backups from before charges were known: nothing said about where, and written without it.
+    #[test]
+    fn old_backup_without_charges() {
+        let e: crate::data::model::FuelEntry = serde_json::from_str(r#"{"id":"a","vehicleId":"v1","date":"2026-03-01","litres":31.5}"#).unwrap();
+        assert_eq!(e.at_home, None);
+        assert!(!serde_json::to_string(&e).unwrap().contains("atHome"));
     }
 
     #[test]

@@ -88,6 +88,7 @@ button.card-button { padding: 16px; font-weight: normal; border-radius: 28px; }
 button.card-button:hover { background: color-mix(in srgb, var(--card-bg-color) 92%, var(--window-fg-color)); }
 .stat-tile { padding: 14px 16px; }
 .stat-value { font-size: 14.25pt; font-weight: 600; font-feature-settings: "tnum"; }
+.stat-value.long { font-size: 11.5pt; letter-spacing: -0.2px; }
 /* StatusTag: mono status text with its round dot, the accent when fine. */
 .status-text { color: var(--accent-color); font-weight: 500; font-size: 8.25pt; letter-spacing: 1px; }
 .status-dot { min-width: 8px; min-height: 8px; border-radius: 999px; background: var(--accent-bg-color); }

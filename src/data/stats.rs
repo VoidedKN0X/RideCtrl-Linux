@@ -321,6 +321,29 @@ pub fn fuel_stats(d: &AppData, vid: &str) -> FuelStats {
     }
 }
 
+/// What was charged at home or at public chargers: the kWh and the average price per kWh (None
+/// without prices).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ChargePlace {
+    pub kwh: f64,
+    pub per_kwh: Option<f64>,
+}
+
+pub fn charge_place(entries: &[&FuelEntry], home: bool) -> Option<ChargePlace> {
+    let list: Vec<&&FuelEntry> = entries.iter().filter(|e| e.at_home == Some(home)).collect();
+    if list.is_empty() {
+        return None;
+    }
+    let (mut kwh, mut paid) = (0.0, 0.0);
+    for e in &list {
+        if let Some(cost) = e.total.or(e.price_per_litre.map(|p| p * e.litres)) {
+            kwh += e.litres;
+            paid += cost;
+        }
+    }
+    Some(ChargePlace { kwh: list.iter().map(|e| e.litres).sum(), per_kwh: (kwh > 0.0).then(|| paid / kwh) })
+}
+
 /// Premix: millilitres of oil for [litres] of fuel at [ratio]:1, and the reverse.
 pub fn oil_for(litres: f64, ratio: f64) -> f64 {
     if ratio > 0.0 { litres * 1000.0 / ratio } else { 0.0 }
@@ -761,6 +784,16 @@ mod tests {
         let e3 = [fill("a", "2026-01-01", Some(1000.0), 5.0, true), fill("c", "2026-01-10", Some(1000.0), 3.0, true)];
         let refs: Vec<&FuelEntry> = e3.iter().collect();
         assert!(fuel_segments(&refs).is_empty());
+    }
+
+    #[test]
+    fn home_and_public() {
+        let e = |l: f64, total: Option<f64>, price: Option<f64>, home: bool| FuelEntry { litres: l, total, price_per_litre: price, at_home: Some(home), ..Default::default() };
+        let list = [e(2.0, Some(0.6), None, true), e(2.0, None, None, true), e(1.0, None, Some(0.7), false)];
+        let refs: Vec<&FuelEntry> = list.iter().collect();
+        assert_eq!(charge_place(&refs, true), Some(ChargePlace { kwh: 4.0, per_kwh: Some(0.3) }));
+        assert!((charge_place(&refs, false).unwrap().per_kwh.unwrap() - 0.7).abs() < 1e-9);
+        assert_eq!(charge_place(&refs[..1], false), None);
     }
 
     #[test]

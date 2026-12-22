@@ -115,7 +115,7 @@ fn quick_add(icon_name: &str, text: &str, on: impl Fn() + 'static) -> gtk::Butto
     i.set_hexpand(true);
     tile.append(&i);
     b.append(&tile);
-    b.append(&gtk::Label::builder().label(text).css_classes(["mono", "dim-label"]).ellipsize(gtk::pango::EllipsizeMode::End).build());
+    b.append(&gtk::Label::builder().label(text).css_classes(["mono", "dim-label"]).build());
     let btn = gtk::Button::builder().child(&b).css_classes(["flat", "quick-add"]).build();
     btn.set_size_request(76, -1);
     btn.connect_clicked(move |_| on());
@@ -194,7 +194,10 @@ fn dashboard(win: &Window, col: &gtk::Box, id: &str, title: &BackBar, show_vin: 
     let qa = hbox(8);
     let add = |icon_name: &str, text: &str, f: Rc<dyn Fn()>| quick_add(icon_name, text, move || f());
     let (w, vid) = (win.clone(), id.to_string());
-    qa.append(&add("ridectrl-fuel-symbolic", t("Fuel"), Rc::new(move || crate::ui::fuel::edit(&w, &vid, None))));
+    let ev = v.is_electric();
+    let fuel_fmt = fmt.for_electric(ev);
+    let fuel_icon = crate::ui::fuel::log_icon(ev);
+    qa.append(&add(fuel_icon, if ev { t("Charge") } else { t("Fuel") }, Rc::new(move || crate::ui::fuel::edit(&w, &vid, None))));
     let (w, vid) = (win.clone(), id.to_string());
     qa.append(&add("ridectrl-speed-symbolic", t("Odometer"), Rc::new(move || crate::ui::logs::odometer_edit(&w, &vid, None))));
     let (w, vid) = (win.clone(), id.to_string());
@@ -227,7 +230,7 @@ fn dashboard(win: &Window, col: &gtk::Box, id: &str, title: &BackBar, show_vin: 
     col.append(&card_button(&mc, move || w.push(&crate::ui::maintenance::page(&w, &vid))));
 
     col.append(&stat_row(
-        stat_tile(t("Consumption"), &fmt.consumption(fuel.avg_per100), fmt.economy(fuel.avg_per100).as_deref()),
+        stat_tile(t("Consumption"), &fuel_fmt.consumption(fuel.avg_per100), fuel_fmt.economy(fuel.avg_per100).as_deref()),
         stat_tile(t("Cost per distance"), &fmt.money_per_distance(per_km), None),
     ));
     col.append(&stat_row(
@@ -240,7 +243,7 @@ fn dashboard(win: &Window, col: &gtk::Box, id: &str, title: &BackBar, show_vin: 
         lb.append(&nav_row(title, sub.as_deref(), Some(icon_name), f));
     };
     let (w, vid) = (win.clone(), id.to_string());
-    nav(&lb, t("Fuel log"), fuel.last_per100.map(|p| f("Last: {consumption}", &[("consumption", &fmt.consumption(Some(p)))])), "ridectrl-fuel-symbolic", Box::new(move || w.push(&crate::ui::fuel::page(&w, &vid))));
+    nav(&lb, if ev { t("Charging log") } else { t("Fuel log") }, fuel.last_per100.map(|p| f("Last: {consumption}", &[("consumption", &fuel_fmt.consumption(Some(p)))])), fuel_icon, Box::new(move || w.push(&crate::ui::fuel::page(&w, &vid))));
     let overdue = due.iter().filter(|d| d.state == DueState::Overdue).count();
     let soon = due.iter().filter(|d| d.state == DueState::Soon).count();
     let msub = if overdue > 0 { Some(f("{count} overdue", &[("count", &overdue)])) } else if soon > 0 { Some(f("{count} due soon", &[("count", &soon)])) } else { None };

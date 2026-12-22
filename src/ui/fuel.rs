@@ -23,24 +23,45 @@ pub fn page(win: &Window, vid: &str) -> adw::NavigationPage {
     let yearly = Rc::new(Cell::new(false));
     let (w, id, y) = (win.clone(), vid.to_string(), yearly.clone());
     let body = live_column(move |col| build(&w, col, &id, &y));
+    let ev = is_ev(vid);
     let mut actions: Vec<gtk::Widget> = vec![];
     if store::data().vehicle(vid).is_some_and(|v| v.engine == EngineType::TwoStrokePremix) {
         let (w, id) = (win.clone(), vid.to_string());
         actions.push(square_button("accessories-calculator-symbolic", t("Premix calculator"), move || w.push(&premix_page(&w, Some(&id)))).upcast());
     }
     let (w, id) = (win.clone(), vid.to_string());
-    actions.push(square_button("list-add-symbolic", t("Add fuel"), move || edit(&w, &id, None)).upcast());
-    sub_page(t("Fuel log"), "fuel", &body, actions)
+    actions.push(square_button("list-add-symbolic", add_label(ev), move || edit(&w, &id, None)).upcast());
+    sub_page(if ev { t("Charging log") } else { t("Fuel log") }, "fuel", &body, actions)
+}
+
+/// Electric vehicles log charges in kWh in place of fills.
+fn is_ev(vid: &str) -> bool {
+    store::data().vehicle(vid).is_some_and(|v| v.is_electric())
+}
+
+fn add_label(ev: bool) -> &'static str {
+    if ev { t("Add charge") } else { t("Add fuel") }
+}
+
+/// The pump, or the charger.
+pub fn log_icon(ev: bool) -> &'static str {
+    if ev { "ridectrl-charge-symbolic" } else { "ridectrl-fuel-symbolic" }
 }
 
 fn build(win: &Window, col: &gtk::Box, vid: &str, yearly: &Rc<Cell<bool>>) {
     let data = store::data();
-    let fmt = Fmt::current();
+    let ev = is_ev(vid);
+    let fmt = Fmt::current().for_electric(ev);
     let mut entries: Vec<&FuelEntry> = data.fuel.iter().filter(|e| e.vehicle_id == vid).collect();
     entries.sort_by(|a, b| b.date.cmp(&a.date).then(b.odometer.unwrap_or(0.0).total_cmp(&a.odometer.unwrap_or(0.0))));
     if entries.is_empty() {
         let (w, id) = (win.clone(), vid.to_string());
-        col.append(&message_view("ridectrl-fuel-symbolic", t("No fills yet"), Some(t("Log each fill with the odometer and whether you filled up. Consumption is worked out between two full tanks.")), Some((t("Add fuel"), Box::new(move || edit(&w, &id, None))))));
+        let (title, text) = if ev {
+            (t("No charges yet"), t("Log each charge with the odometer, the kWh and whether the battery was full. Consumption is worked out between two full charges."))
+        } else {
+            (t("No fills yet"), t("Log each fill with the odometer and whether you filled up. Consumption is worked out between two full tanks."))
+        };
+        col.append(&message_view(log_icon(ev), title, Some(text), Some((add_label(ev), Box::new(move || edit(&w, &id, None))))));
         return;
     }
     let st = stats::fuel_stats(&data, vid);
@@ -56,11 +77,19 @@ fn build(win: &Window, col: &gtk::Box, vid: &str, yearly: &Rc<Cell<bool>>) {
             ));
         }
     col.append(&stat_row(
-        stat_tile(t("Cost per distance"), &fmt.money_per_distance(st.cost_per_km), Some(t("Fuel and oil only"))),
+        stat_tile(t("Cost per distance"), &fmt.money_per_distance(st.cost_per_km), Some(if ev { t("Charging only") } else { t("Fuel and oil only") })),
         stat_tile(t("Total spent"), &fmt.money(Some(st.total_cost)), Some(&fmt.volume_d(Some(st.total_litres), 1))),
     ));
+    if ev {
+        let place = |home: bool| stats::charge_place(&entries, home);
+        let (home, public) = (place(true), place(false));
+        if home.is_some() || public.is_some() {
+            let tile = |title: &str, p: Option<stats::ChargePlace>| stat_tile(title, &fmt.money_per_volume(p.and_then(|p| p.per_kwh)), p.map(|p| fmt.volume_d(Some(p.kwh), 1)).as_deref());
+            col.append(&stat_row(tile(t("At home"), home), tile(t("Public"), public)));
+        }
+    }
     if st.segments.is_empty() {
-        col.append(&note(t("Consumption shows after two full-tank fills with the odometer filled in.")));
+        col.append(&note(if ev { t("Consumption shows after two full charges with the odometer filled in.") } else { t("Consumption shows after two full-tank fills with the odometer filled in.") }));
     }
     if st.segments.len() >= 2 {
         let c = card();
@@ -86,7 +115,7 @@ fn build(win: &Window, col: &gtk::Box, vid: &str, yearly: &Rc<Cell<bool>>) {
             crate::events::emit(crate::events::Event::Data);
         }));
     }
-    let (g, lb) = list_group(Some(t("Fills")), None);
+    let (g, lb) = list_group(Some(if ev { t("Charges") } else { t("Fills") }), None);
     for e in entries {
         let mut title = vec![fmt.date(Some(&e.date))];
         if !e.station.is_empty() {
@@ -99,6 +128,9 @@ fn build(win: &Window, col: &gtk::Box, vid: &str, yearly: &Rc<Cell<bool>>) {
         sub.push(if e.full_tank { t("Full").to_string() } else { t("Partial").to_string() });
         if let Some(r) = e.premix_ratio {
             sub.push(format!("{r}:1"));
+        }
+        if let Some(home) = e.at_home {
+            sub.push(if home { t("At home") } else { t("Public") }.to_string());
         }
         let mut value = vec![fmt.volume(Some(e.litres))];
         if let Some(tt) = e.total {
@@ -128,8 +160,9 @@ fn economy_card(c: &gtk::Box, segments: &[FuelSegment], average: Option<f64>, fm
 /// premix vehicles the oil to add is shown straight away from the ratio.
 pub fn edit(win: &Window, vid: &str, id: Option<&str>) {
     let data = store::data();
-    let fmt = Fmt::current();
     let vehicle = data.vehicle(vid).cloned();
+    let ev = vehicle.as_ref().is_some_and(|v| v.is_electric());
+    let fmt = Fmt::current().for_electric(ev);
     let old = id.and_then(|i| data.fuel.iter().find(|x| x.id == i)).cloned();
     let premix = vehicle.as_ref().is_some_and(|v| v.engine == EngineType::TwoStrokePremix);
     let o = old.clone().unwrap_or_default();
@@ -143,7 +176,7 @@ pub fn edit(win: &Window, vid: &str, id: Option<&str>) {
             w.pop();
         })
     });
-    let (page, form) = forms::form_page(win, if old.is_none() { t("Add fuel") } else { t("Edit fill") }, move || {
+    let (page, form) = forms::form_page(win, if old.is_none() { add_label(ev) } else if ev { t("Edit charge") } else { t("Edit fill") }, move || {
         if let Some(f) = sc.borrow().clone() {
             f();
         }
@@ -163,8 +196,19 @@ pub fn edit(win: &Window, vid: &str, id: Option<&str>) {
     let last_typed = Rc::new(RefCell::new(if old.as_ref().is_some_and(|x| x.total.is_some() && x.price_per_litre.is_none()) { "total" } else { "price" }));
     let full = Rc::new(Cell::new(old.as_ref().map(|x| x.full_tank).unwrap_or(true)));
     let fl = full.clone();
-    forms::switch(&form, t("Filled up"), Some(t("Only fills to the top count as the end of a consumption measurement")), full.get(), move |v| fl.set(v));
-    let station = forms::text(&form, t("Station"), &o.station, 60, None);
+    let (full_title, full_sub) = if ev {
+        (t("Charged to full"), t("Only full charges count as the end of a consumption measurement"))
+    } else {
+        (t("Filled up"), t("Only fills to the top count as the end of a consumption measurement"))
+    };
+    forms::switch(&form, full_title, Some(full_sub), full.get(), move |v| fl.set(v));
+    // Kept as it is on a vehicle that isn't electric (any more).
+    let at_home = if ev {
+        forms::choice(&form, t("Where"), vec![(None, t("Not said").to_string()), (Some(true), t("At home").to_string()), (Some(false), t("Public").to_string())], o.at_home, |_| {})
+    } else {
+        Rc::new(RefCell::new(o.at_home))
+    };
+    let station = forms::text(&form, if ev { t("Charger") } else { t("Station") }, &o.station, 60, None);
     form.add(&station.b);
     let ratio = forms::number(&form, t("Premix ratio"), &o.premix_ratio.or(if old.is_none() && premix { vehicle.as_ref().and_then(|v| v.premix_ratio) } else { None }).map(|r| r.to_string()).unwrap_or_default(), Some(":1"), false, None);
     let oil_cost = forms::number(&form, t("Oil cost"), &fmt.money_input(o.oil_cost), Some(&fmt.currency_symbol()), true, None);
@@ -240,7 +284,7 @@ pub fn edit(win: &Window, vid: &str, id: Option<&str>) {
     let w = win.clone();
     let vid = vid.to_string();
     save_cell.replace(Some(Rc::new(move || {
-        let fmt = Fmt::current();
+        let fmt = Fmt::current().for_electric(ev);
         let vol_user = parse_number(&litres.text()).unwrap_or(0.0);
         let l = fmt.user_to_litres(vol_user);
         let r = parse_int(&ratio.text()).filter(|r| (10..=200).contains(r));
@@ -259,6 +303,7 @@ pub fn edit(win: &Window, vid: &str, id: Option<&str>) {
             oil_ml: r.map(|r| stats::oil_for(l, r as f64)),
             oil_cost: parse_number(&oil_cost.text()),
             notes: forms::text_of(&notes).trim().to_string(),
+            at_home: *at_home.borrow(),
         };
         let is_new = old.is_none();
         store::update(move |d| {
@@ -494,15 +539,28 @@ pub fn economy_page(win: &Window) -> adw::NavigationPage {
             col.append(&message_view("ridectrl-fuel-symbolic", t("No fuel economy yet"), Some(t("Log at least two full tanks with the odometer for a vehicle to see its consumption here.")), None));
             return;
         }
-        col.append(&note(&f("Measured from full tank to full tank only, in {unit}. The dashed line is the average over all the distance.", &[("unit", &fmt.consumption_unit())])));
-        if rows.len() >= 2 {
+        let ev_fmt = fmt.for_electric(true);
+        let mut units = vec![];
+        for (fm, ev) in [(&fmt, false), (&ev_fmt, true)] {
+            if rows.iter().any(|r| r.0.is_electric() == ev) {
+                units.push(fm.consumption_unit());
+            }
+        }
+        col.append(&note(&f("Measured from full tank to full tank only, in {unit}. The dashed line is the average over all the distance.", &[("unit", &units.join(" / "))])));
+        // Litres and kilowatt-hours can't share an axis: one comparison each.
+        for (fmt, ev) in [(&fmt, false), (&ev_fmt, true)] {
+            let group: Vec<_> = rows.iter().filter(|r| r.0.is_electric() == ev).collect();
+            if group.len() < 2 {
+                continue;
+            }
             let c = card();
             c.append(&ctrl_label(&f("Average per vehicle ({unit})", &[("unit", &fmt.consumption_unit())])));
             let fm = fmt.clone();
-            c.append(&charts::bar_chart(rows.iter().map(|(v, _, a)| (v.name.clone(), a.map(|x| fmt.consumption_value(x)).unwrap_or(0.0))).collect(), move |v| fm.num(Some(v), 1)));
+            c.append(&charts::bar_chart(group.iter().map(|(v, _, a)| (v.name.clone(), a.map(|x| fmt.consumption_value(x)).unwrap_or(0.0))).collect(), move |v| fm.num(Some(v), 1)));
             col.append(&c);
         }
         for (v, segs, avg) in rows {
+            let fmt = if v.is_electric() { &ev_fmt } else { &fmt };
             let c = vbox(12);
             let top = hbox(8);
             let left = vbox(2);
@@ -517,7 +575,7 @@ pub fn economy_page(win: &Window) -> adw::NavigationPage {
             top.append(&right);
             c.append(&top);
             if segs.len() >= 2 {
-                c.append(&economy_chart(&segs, avg, &fmt));
+                c.append(&economy_chart(&segs, avg, fmt));
             }
             let (w2, id) = (w.clone(), v.id.clone());
             col.append(&card_button(&c, move || w2.push(&page(&w2, &id))));

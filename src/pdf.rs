@@ -249,11 +249,13 @@ fn draw(w: &mut Writer, r: &YearReport, fmt: &Fmt) {
         w.pair(t("Jetting changes"), &r.jetting_changes.to_string(), false);
     }
 
-    w.heading(t("Fuel"));
-    w.pair(t("Fills"), &r.fills.to_string(), false);
-    w.pair(t("Fuel bought"), &fmt.volume(Some(r.litres)), false);
-    w.pair(t("Fuel and oil cost"), &fmt.money(Some(r.fuel_cost)), false);
-    w.pair(t("Consumption"), &fmt.consumption(r.avg_per100), false);
+    let ev = r.vehicle.is_electric();
+    let fuel_fmt = fmt.for_electric(ev);
+    w.heading(if ev { t("Charging") } else { t("Fuel") });
+    w.pair(if ev { t("Charges") } else { t("Fills") }, &r.fills.to_string(), false);
+    w.pair(if ev { t("Energy charged") } else { t("Fuel bought") }, &fuel_fmt.volume(Some(r.litres)), false);
+    w.pair(if ev { t("Charging cost") } else { t("Fuel and oil cost") }, &fmt.money(Some(r.fuel_cost)), false);
+    w.pair(t("Consumption"), &fuel_fmt.consumption(r.avg_per100), false);
 
     w.heading(t("Costs"));
     if r.costs_by_category.is_empty() {
@@ -299,7 +301,7 @@ mod tests {
         let data: crate::data::model::AppData = serde_json::from_slice(&bytes).unwrap();
         let v = data.vehicles[0].id.clone();
         let r = crate::data::stats::year_report(&data, &v, 2026).unwrap();
-        let fmt = crate::data::units::Fmt { settings: Default::default(), style: crate::data::units::Style::EnGb };
+        let fmt = crate::data::units::Fmt { settings: Default::default(), style: crate::data::units::Style::EnGb, electric: false };
         let out = std::env::temp_dir().join("ridectrl-report-test.pdf");
         assert!(super::write(&r, &fmt, &out));
         assert!(std::fs::read(&out).unwrap().starts_with(b"%PDF"));

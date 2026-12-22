@@ -159,11 +159,19 @@ const MONTHS_FR: [&str; 12] = ["janv.", "févr.", "mars", "avr.", "mai", "juin",
 pub struct Fmt {
     pub settings: Settings,
     pub style: Style,
+    /// For an electric vehicle, whose amounts are kWh: consumption is then kWh/100 km, or miles per
+    /// kWh with miles.
+    pub electric: bool,
 }
 
 impl Fmt {
     pub fn new(settings: Settings) -> Self {
-        Fmt { settings, style: style() }
+        Fmt { settings, style: style(), electric: false }
+    }
+
+    /// The same for a vehicle's own fuel or charging log.
+    pub fn for_electric(&self, electric: bool) -> Self {
+        Fmt { electric, ..self.clone() }
     }
 
     pub fn current() -> Self {
@@ -197,6 +205,9 @@ impl Fmt {
 
     // ----- Volume -----
     pub fn volume_unit(&self) -> &'static str {
+        if self.electric {
+            return "kWh";
+        }
         match self.settings.volume {
             VolumeUnit::Litre => "L",
             VolumeUnit::UsGallon => "gal",
@@ -205,6 +216,7 @@ impl Fmt {
     }
     pub fn litres_to_user(&self, l: f64) -> f64 {
         match self.settings.volume {
+            _ if self.electric => l,
             VolumeUnit::Litre => l,
             VolumeUnit::UsGallon => l / LITRES_PER_US_GAL,
             VolumeUnit::UkGallon => l / LITRES_PER_UK_GAL,
@@ -212,6 +224,7 @@ impl Fmt {
     }
     pub fn user_to_litres(&self, v: f64) -> f64 {
         match self.settings.volume {
+            _ if self.electric => v,
             VolumeUnit::Litre => v,
             VolumeUnit::UsGallon => v * LITRES_PER_US_GAL,
             VolumeUnit::UkGallon => v * LITRES_PER_UK_GAL,
@@ -227,9 +240,13 @@ impl Fmt {
         l.map(|x| self.plain(self.litres_to_user(x), 3)).unwrap_or_default()
     }
 
-    /// Consumption in the user's units: L/100 km for metric, mpg for miles.
+    /// Consumption in the user's units: L/100 km for metric, mpg for miles (kWh/100 km and mi/kWh).
     pub fn consumption(&self, per100: Option<f64>) -> String {
         let Some(p) = per100.filter(|p| *p > 0.0) else { return "–".into() };
+        if self.electric {
+            let decimals = if self.settings.distance == DistanceUnit::Mi { 2 } else { 1 };
+            return format!("{} {}", self.number(self.consumption_value(p), decimals), self.consumption_unit());
+        }
         if self.settings.distance == DistanceUnit::Mi {
             format!("{} mpg", self.number(per100_to_mpg(p, self.settings.volume == VolumeUnit::UkGallon), 1))
         } else {
@@ -241,17 +258,25 @@ impl Fmt {
         if self.settings.distance != DistanceUnit::Mi || per100 <= 0.0 {
             return per100;
         }
+        if self.electric {
+            return 100.0 / per100 / KM_PER_MILE;
+        }
         per100_to_mpg(per100, self.settings.volume == VolumeUnit::UkGallon)
     }
     pub fn consumption_unit(&self) -> &'static str {
-        if self.settings.distance == DistanceUnit::Mi { "mpg" } else { "L/100 km" }
+        match (self.settings.distance == DistanceUnit::Mi, self.electric) {
+            (true, true) => "mi/kWh",
+            (true, false) => "mpg",
+            (false, true) => "kWh/100 km",
+            (false, false) => "L/100 km",
+        }
     }
     pub fn economy(&self, per100: Option<f64>) -> Option<String> {
         let p = per100.filter(|p| *p > 0.0)?;
         if self.settings.distance == DistanceUnit::Mi {
             return None;
         }
-        Some(format!("{} km/L", self.number(100.0 / p, 1)))
+        Some(format!("{} {}", self.number(100.0 / p, 1), if self.electric { "km/kWh" } else { "km/L" }))
     }
 
     // ----- Temperature -----
@@ -307,6 +332,15 @@ impl Fmt {
         let Some(p) = per_km else { return "–".into() };
         let per_unit = if self.settings.distance == DistanceUnit::Mi { p * KM_PER_MILE } else { p };
         format!("{}{} / {}", self.currency_symbol(), number_in(self.style, per_unit, 3, true, true), self.distance_unit())
+    }
+    /// Money per litre, gallon or kWh, from the stored price per litre (or kWh).
+    pub fn money_per_volume(&self, per_litre: Option<f64>) -> String {
+        let Some(p) = per_litre else { return "–".into() };
+        // Two or three decimals: "0.30", "0.285".
+        let v = p / self.litres_to_user(1.0);
+        let three = number_in(self.style, v, 3, true, true);
+        let n = if three.ends_with('0') { number_in(self.style, v, 2, true, true) } else { three };
+        format!("{}{n} / {}", self.currency_symbol(), self.volume_unit())
     }
     pub fn money_input(&self, v: Option<f64>) -> String {
         v.map(|x| self.plain(x, 2)).unwrap_or_default()
@@ -398,6 +432,21 @@ mod tests {
         assert_eq!(number_in(Style::EnUs, 999.0, 0, false, true), "999");
         assert_eq!(number_in(Style::EnUs, 1000.0, 0, false, false), "1000");
         assert_eq!(number_in(Style::EnUs, -0.0001, 2, false, true), "0");
+    }
+
+    #[test]
+    fn electric_units() {
+        let f = Fmt { settings: Settings::default(), style: Style::EnGb, electric: true };
+        assert_eq!(f.volume(Some(4.2)), "4.2 kWh");
+        assert_eq!(f.consumption(Some(3.5)), "3.5 kWh/100 km");
+        assert_eq!(f.economy(Some(3.5)).unwrap(), "28.6 km/kWh");
+        assert!(f.money_per_volume(Some(0.3)).ends_with("0.30 / kWh"));
+        assert!(f.money_per_volume(Some(0.285)).ends_with("0.285 / kWh"));
+        let mi = Fmt { settings: Settings { distance: DistanceUnit::Mi, volume: VolumeUnit::UsGallon, ..Settings::default() }, ..f };
+        assert_eq!(mi.consumption(Some(3.5)), "17.75 mi/kWh");
+        assert_eq!(mi.litres_to_user(4.2), 4.2);
+        assert_eq!(mi.user_to_litres(4.2), 4.2);
+        assert_eq!(mi.for_electric(false).volume_unit(), "gal");
     }
 
     #[test]

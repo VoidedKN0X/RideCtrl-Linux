@@ -24,6 +24,8 @@ Everything RideCtrl for Android does, on a Linux phone:
   the main-vehicle switch.
 - **Fuel log** with consumption measured only between full tanks (L/100 km and km/L, or mpg), the
   last, best and worst full-to-full, cost per km, monthly and yearly spend, and charts.
+- **Electric vehicles:** a charging log in kWh in place of litres, with consumption between full
+  charges (kWh/100 km and km/kWh, or mi/kWh), and the price per kWh at home and at public chargers.
 - **Fuel economy charts** over time with the average as a dashed line, per vehicle and for all
   your vehicles side by side, drawn by the app itself (no chart library).
 - **Premix calculator** made for the pump: 25:1, 32:1, 40:1, 50:1 or your own ratio, fuel to oil
@@ -54,8 +56,9 @@ Everything RideCtrl for Android does, on a Linux phone:
 - **Yearly report as a PDF**, made on your phone: km ridden, fuel, costs per category, services,
   mods and tyres fitted for a vehicle and a year of your choice.
 - **Backup** to one file with every photo, **encrypted** with a password by default (a plain .zip stays possible; AES-256-GCM,
-  PBKDF2-HMAC-SHA256 with 600,000 rounds); restore from it; **CSV export** for spreadsheets. The
-  files are the Android app's own format, so backups move between your Android phone and your
+  PBKDF2-HMAC-SHA256 with 600,000 rounds); restore from it; **CSV export** for spreadsheets, and
+  **CSV import** of a fuel log from another app or a spreadsheet: you see what would be added first,
+  and fills you already have are skipped. The backup files are the Android app's own format, so backups move between your Android phone and your
   Linux phone in both directions.
 - **Scheduled local backups:** every day or every week, the same backup file is written by itself
   into a folder you pick (optionally encrypted with a password kept encrypted on the phone),

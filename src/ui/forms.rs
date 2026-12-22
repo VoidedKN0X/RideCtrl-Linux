@@ -76,12 +76,17 @@ impl Delete {
 
 /// A full-screen editor: top bar (with Delete for an existing entry), scrolling fields, and Save.
 pub fn form_page(win: &Window, title: &str, on_save: impl Fn() + 'static, delete: Option<Delete>) -> (adw::NavigationPage, Rc<Form>) {
+    form_page_with(win, title, t("Save"), on_save, delete)
+}
+
+/// The same with another word on its button.
+pub fn form_page_with(win: &Window, title: &str, save_label: &str, on_save: impl Fn() + 'static, delete: Option<Delete>) -> (adw::NavigationPage, Rc<Form>) {
     let body = vbox(12);
     body.set_margin_start(20);
     body.set_margin_end(20);
     body.set_margin_top(8);
     body.set_margin_bottom(16);
-    let save = gtk::Button::builder().label(t("Save")).css_classes(["accent-button"]).margin_start(20).margin_end(20).margin_top(8).margin_bottom(12).build();
+    let save = gtk::Button::builder().label(save_label).css_classes(["accent-button"]).margin_start(20).margin_end(20).margin_top(8).margin_bottom(12).build();
     let form = Rc::new(Form { win: win.clone(), body: body.clone(), save: save.clone(), check: RefCell::new(None) });
     save.connect_clicked(move |_| on_save());
     let mut actions: Vec<gtk::Widget> = vec![];

@@ -1,5 +1,6 @@
 pub mod autobackup;
 pub mod backup;
+pub mod csvimport;
 pub mod date;
 pub mod keys;
 pub mod guard;

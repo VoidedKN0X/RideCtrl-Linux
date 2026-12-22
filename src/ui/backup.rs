@@ -10,12 +10,14 @@ use gtk::{gio, glib};
 
 use crate::data::autobackup::{self, Problem};
 use crate::data::backup::{self, BackupError, CsvLog, ReadBackup, MIN_PASSWORD};
-use crate::data::settings::{self, AutoBackupEvery};
-use crate::data::units::Fmt;
+use crate::data::csvimport::{self, Volume};
+use crate::data::settings::{self, AutoBackupEvery, DistanceUnit, VolumeUnit};
+use crate::data::units::{Fmt, Style};
 use crate::data::{date, photos, store};
 use crate::events::{self, Event};
 use crate::i18n::{f, plural, t};
 use crate::rt;
+use crate::ui::forms;
 use crate::ui::logs::save_file;
 use crate::ui::widgets::*;
 use crate::ui::window::Window;
@@ -29,6 +31,12 @@ pub fn page(win: &Window) -> adw::NavigationPage {
         unsafe { std::env::remove_var("RIDECTRL_RESTORE") };
         let (w, b) = (win.clone(), busy.clone());
         glib::timeout_add_local_once(std::time::Duration::from_secs(1), move || restore_path(&w, &b, p.into()));
+    }
+    // The same for a fuel log: RIDECTRL_IMPORT_CSV=<file>.
+    if let Ok(p) = crate::hook!("RIDECTRL_IMPORT_CSV") {
+        unsafe { std::env::remove_var("RIDECTRL_IMPORT_CSV") };
+        let w = win.clone();
+        glib::timeout_add_local_once(std::time::Duration::from_secs(1), move || import_path(&w, p.into()));
     }
     sub_page(t("Backup and export"), "backup", &body, vec![busy.upcast()])
 }
@@ -152,6 +160,148 @@ fn build(win: &Window, col: &gtk::Box, busy: &adw::Spinner) {
         }));
     }
     col.append(&g);
+
+    let (g, lb) = list_group(Some(t("Bring in a fuel log (CSV)")), Some(t("From another app or a spreadsheet. The first row has to name the columns: at least a date and the litres (or kWh); odometer, price, total, full tank, station and notes are used when they are there. You see what will be added first, and fills you already have are skipped.")));
+    let w = win.clone();
+    lb.append(&nav_row(t("Import fills from a CSV file"), None, Some("document-open-symbolic"), move || {
+        if store::data().vehicles.is_empty() {
+            w.toast(t("Add a vehicle first."));
+        } else {
+            pick_csv(&w);
+        }
+    }));
+    col.append(&g);
+}
+
+fn pick_csv(win: &Window) {
+    crate::data::lock::expect_return();
+    let filters = gio::ListStore::new::<gtk::FileFilter>();
+    let filter = gtk::FileFilter::new();
+    filter.set_name(Some("CSV"));
+    for s in ["csv", "tsv", "txt"] {
+        filter.add_suffix(s);
+    }
+    filters.append(&filter);
+    let all = gtk::FileFilter::new();
+    all.set_name(Some("*"));
+    all.add_pattern("*");
+    filters.append(&all);
+    let fd = gtk::FileDialog::builder().title(t("Import fills from a CSV file")).filters(&filters).modal(true).build();
+    let w = win.clone();
+    fd.open(Some(win.widget()), gio::Cancellable::NONE, move |r| {
+        if let Ok(file) = r
+            && let Some(path) = file.path() {
+                import_path(&w, path);
+            }
+    });
+}
+
+fn import_path(win: &Window, path: std::path::PathBuf) {
+    let w = win.clone();
+    let month_first = Fmt::current().style == Style::EnUs;
+    rt::spawn(
+        move || {
+            if std::fs::metadata(&path).ok()?.len() > csvimport::MAX_BYTES {
+                return None;
+            }
+            let bytes = std::fs::read(&path).ok()?;
+            csvimport::read(&String::from_utf8_lossy(&bytes), month_first).filter(|f| !f.rows.is_empty())
+        },
+        move |file| match file {
+            Some(file) => import_page(&w, file),
+            None => w.toast(t("No fills found: the file needs a row naming a date column and a litres or kWh column.")),
+        },
+    );
+}
+
+/// Shows what a CSV file would add (how many fills, from when to when, what is skipped) and asks
+/// what the file leaves open. Nothing is added before the button is pressed.
+fn import_page(win: &Window, file: csvimport::File) {
+    let data = store::data();
+    let fmt = Fmt::current();
+    let by_name = csvimport::by_name(&file);
+    let named = data.vehicles.iter().find(|v| file.vehicles.iter().any(|n| n.to_lowercase() == v.name.trim().to_lowercase()));
+    let Some(first) = named.or(data.vehicles.iter().min_by_key(|v| v.created)) else { return };
+    let options = Rc::new(std::cell::RefCell::new(csvimport::Options {
+        vehicle_id: first.id.clone(),
+        miles: file.miles.unwrap_or(fmt.settings.distance == DistanceUnit::Mi),
+        volume: file.volume.unwrap_or(match fmt.settings.volume {
+            VolumeUnit::Litre => Volume::Litre,
+            VolumeUnit::UsGallon => Volume::UsGallon,
+            VolumeUnit::UkGallon => Volume::UkGallon,
+        }),
+        price_is_total: csvimport::looks_like_total(&file),
+    }));
+    let file = Rc::new(file);
+    let (w, fi, op) = (win.clone(), file.clone(), options.clone());
+    let (page, form) = forms::form_page_with(win, t("Add these fills?"), t("Add"), move || {
+        // Worked out again from what is stored now.
+        let add = csvimport::plan(&fi, &store::data(), &op.borrow()).add;
+        let n = add.len();
+        store::update(move |d| d.fuel.extend(add));
+        w.pop();
+        w.toast(&plural(n as i64, "{n} fill added", "{n} fills added", &[]));
+    }, None);
+    let count = gtk::Label::builder().xalign(0.0).wrap(true).css_classes(["title-3"]).build();
+    let dates = gtk::Label::builder().xalign(0.0).wrap(true).build();
+    form.add(&count);
+    form.add(&dates);
+    let skipped = form.note("");
+    if by_name {
+        form.note(t("Each line goes to the vehicle with the same name."));
+    } else if data.vehicles.len() > 1 {
+        let op = options.clone();
+        forms::choice(&form, t("Vehicle"), data.vehicles.iter().map(|v| (v.id.clone(), v.name.clone())).collect(), first.id.clone(), move |v| op.borrow_mut().vehicle_id = v.clone());
+    }
+    // Only what the column names don't say.
+    let start = options.borrow().clone();
+    if file.miles.is_none() && file.rows.iter().any(|r| r.odometer.is_some()) {
+        let op = options.clone();
+        forms::choice(&form, t("Odometer"), vec![(false, t("Kilometres (km)").to_string()), (true, t("Miles (mi)").to_string())], start.miles, move |v| op.borrow_mut().miles = *v);
+    }
+    let volume = vbox(0);
+    if file.volume.is_none() && file.rows.iter().any(|r| !r.electric) {
+        let op = options.clone();
+        let before = form.body.last_child();
+        forms::choice(&form, t("Fuel volume"), vec![(Volume::Litre, t("Litres (L)").to_string()), (Volume::UsGallon, t("US gallons (gal)").to_string()), (Volume::UkGallon, t("Imperial gallons (gal)").to_string())], start.volume, move |v| op.borrow_mut().volume = *v);
+        // In a box of its own: it goes away for an electric vehicle.
+        if let Some(field) = form.body.last_child().filter(|c| Some(c) != before.as_ref()) {
+            form.body.remove(&field);
+            volume.append(&field);
+        }
+        form.add(&volume);
+    }
+    if file.plain_price {
+        let op = options.clone();
+        forms::choice(&form, t("The price column is"), vec![(false, t("Per litre").to_string()), (true, t("The total").to_string())], start.price_is_total, move |v| op.borrow_mut().price_is_total = *v);
+    }
+    form.set_check(move || {
+        let o = options.borrow();
+        let p = csvimport::plan(&file, &data, &o);
+        volume.set_visible(!data.vehicle(&o.vehicle_id).is_some_and(|v| v.is_electric()));
+        let days = || p.add.iter().map(|e| e.date.as_str());
+        dates.set_visible(!p.add.is_empty());
+        if p.add.is_empty() {
+            count.set_label(t("Nothing new in this file."));
+        } else {
+            count.set_label(&plural(p.add.len() as i64, "{n} fill to add", "{n} fills to add", &[]));
+            dates.set_label(&f("From {from} to {to}", &[("from", &fmt.date(days().min())), ("to", &fmt.date(days().max()))]));
+        }
+        let mut lines = vec![];
+        if p.already > 0 {
+            lines.push(f("Already in the log, skipped: {n}", &[("n", &p.already)]));
+        }
+        if file.unreadable > 0 {
+            lines.push(f("No date or amount, skipped: {n}", &[("n", &file.unreadable)]));
+        }
+        if p.other_vehicle > 0 {
+            lines.push(f("Vehicle not in RideCtrl, skipped: {n}", &[("n", &p.other_vehicle)]));
+        }
+        skipped.set_visible(!lines.is_empty());
+        skipped.set_label(&lines.join("\n"));
+        !p.add.is_empty()
+    });
+    win.push(&page);
 }
 
 fn every_label(e: AutoBackupEvery) -> &'static str {

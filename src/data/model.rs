@@ -66,6 +66,13 @@ pub struct Vehicle {
     pub created: i64,
 }
 
+impl Vehicle {
+    /// Electric vehicles log charges in kWh where the others log fills in litres.
+    pub fn is_electric(&self) -> bool {
+        self.engine == EngineType::Electric
+    }
+}
+
 fn yes() -> bool {
     true
 }
@@ -78,6 +85,7 @@ pub struct FuelEntry {
     pub date: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub odometer: Option<f64>,
+    /// Litres; for an electric vehicle kilowatt-hours (and the price is per kWh).
     pub litres: f64,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub price_per_litre: Option<f64>,
@@ -94,6 +102,9 @@ pub struct FuelEntry {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub oil_cost: Option<f64>,
     pub notes: String,
+    /// Electric: charged at home (true) or at a public charger (false); None when not said.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub at_home: Option<bool>,
 }
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize, Default)]
