@@ -4,6 +4,10 @@ What changed in each release of RideCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.RideCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.9 (2026-12-22)
+
+With NtfyCtrl installed and switched on, RideCtrl no longer stays running for reminders and automatic backups: NtfyCtrl wakes it once a day for them. "Back up to a file" now makes the password-protected backup; the plain .zip is still there as "Back up without a password". Tapping the tab you are on scrolls back to the top; messages at the bottom wrap instead of being cut off.
+
 ## v1.0.8 (2026-12-18)
 
 The app lock is harder to get around: the PIN is also tied to a secret in the phone's keyring, the lock stays on when its settings file is removed, the app locks when the phone's screen locks. PINs of 10 to 12 digits fit on the lock screen. Messages appear above the tab bar.
