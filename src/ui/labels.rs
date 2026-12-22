@@ -46,6 +46,11 @@ pub fn cost(c: CostCategory) -> &'static str {
     }
 }
 
+/// [cost], where an electric vehicle's energy is charging, not fuel.
+pub fn cost_for(c: CostCategory, electric: bool) -> &'static str {
+    if electric && c == CostCategory::Fuel { t("Charging") } else { cost(c) }
+}
+
 pub fn plug(p: Option<PlugColour>) -> &'static str {
     match p {
         None => t("Not checked"),

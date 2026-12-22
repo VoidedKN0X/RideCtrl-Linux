@@ -201,8 +201,8 @@ impl Writer {
     }
 }
 
-fn cost_label(c: CostCategory) -> &'static str {
-    crate::ui::labels::cost(c)
+fn cost_label(c: CostCategory, electric: bool) -> &'static str {
+    crate::ui::labels::cost_for(c, electric)
 }
 
 /// Writes the report to [path]. Call on a worker thread.
@@ -262,7 +262,7 @@ fn draw(w: &mut Writer, r: &YearReport, fmt: &Fmt) {
         w.muted(t("Nothing logged this year"));
     } else {
         for (c, amount) in &r.costs_by_category {
-            w.pair(cost_label(*c), &fmt.money(Some(*amount)), false);
+            w.pair(cost_label(*c, ev), &fmt.money(Some(*amount)), false);
         }
         w.pair(t("Total"), &fmt.money(Some(r.total_cost)), true);
         if r.km_ridden > 0.0 {

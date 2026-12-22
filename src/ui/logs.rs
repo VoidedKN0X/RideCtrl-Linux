@@ -473,6 +473,7 @@ pub fn costs_page(win: &Window, vid: &str) -> adw::NavigationPage {
         let data = store::data();
         let fmt = Fmt::current();
         let lines = stats::cost_lines(&data, &id);
+        let electric = data.vehicle(&id).is_some_and(|v| v.is_electric());
         if lines.is_empty() {
             let (w2, id2) = (w.clone(), id.clone());
             col.append(&message_view("ridectrl-money-symbolic", t("No costs yet"), Some(t("Purchase price, fuel, oil, services, parts, mods and documents add up here.")), Some((t("Yearly report (PDF)"), Box::new(move || pick_report_year(&w2, &id2))))));
@@ -492,14 +493,14 @@ pub fn costs_page(win: &Window, vid: &str) -> adw::NavigationPage {
         col.append(&stat_row(stat_tile(t("Cost per distance"), &fmt.money_per_distance((km > 0.0).then(|| running / km)), Some(t("Running cost over distance ridden"))), stat_tile(t("Ridden"), &fmt.distance(Some(km)), None)));
         let (g, lb) = list_group(Some(t("By category")), None);
         for (c, sum) in &by_cat {
-            lb.append(&entry_row(labels::cost(*c), (total > 0.0).then(|| format!("{} %", fmt.num(Some(sum / total * 100.0), 0))).as_deref(), Some(&fmt.money(Some(*sum))), None, None));
+            lb.append(&entry_row(labels::cost_for(*c, electric), (total > 0.0).then(|| format!("{} %", fmt.num(Some(sum / total * 100.0), 0))).as_deref(), Some(&fmt.money(Some(*sum))), None, None));
         }
         col.append(&g);
         if by_cat.len() > 1 {
             let c = card();
             c.append(&ctrl_label(t("By category")));
             let fm = fmt.clone();
-            c.append(&charts::bar_chart(by_cat.iter().map(|(c, v)| (labels::cost(*c).chars().take(5).collect(), *v)).collect(), move |v| fm.money_short(v)));
+            c.append(&charts::bar_chart(by_cat.iter().map(|(c, v)| (labels::cost_for(*c, electric).chars().take(5).collect(), *v)).collect(), move |v| fm.money_short(v)));
             col.append(&c);
         }
         if !by_year.is_empty() {
