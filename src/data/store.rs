@@ -265,10 +265,35 @@ pub fn forget_everything() -> bool {
         let f = file();
         let _ = std::fs::remove_file(&f);
         let _ = std::fs::remove_file(f.with_file_name(TMP));
+        for a in aside_files(&paths::files_dir()) {
+            let _ = std::fs::remove_file(a);
+        }
         UNREADABLE.store(false, Ordering::SeqCst);
         *DATA.lock().unwrap() = Some(Arc::new(AppData::new()));
         READY.store(true, Ordering::SeqCst);
     }
     GENERATION.fetch_add(1, Ordering::SeqCst);
-    !file().exists()
+    !file().exists() && aside_files(&paths::files_dir()).is_empty()
+}
+
+/// The copies set aside because they couldn't be read ("data.json.unreadable…").
+fn aside_files(dir: &std::path::Path) -> Vec<PathBuf> {
+    std::fs::read_dir(dir).map(|rd| rd.flatten().filter(|e| e.file_name().to_string_lossy().starts_with(ASIDE)).map(|e| e.path()).collect()).unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn copies_set_aside_are_found() {
+        let d = std::env::temp_dir().join(format!("ridectrl-aside-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        for f in ["data.json", "data.json.tmp", "data.json.unreadable", "data.json.unreadable.17"] {
+            std::fs::write(d.join(f), b"x").unwrap();
+        }
+        let mut found: Vec<_> = super::aside_files(&d).iter().map(|p| p.file_name().unwrap().to_string_lossy().into_owned()).collect();
+        found.sort();
+        assert_eq!(found, ["data.json.unreadable", "data.json.unreadable.17"]);
+        let _ = std::fs::remove_dir_all(&d);
+        assert!(super::aside_files(&d).is_empty());
+    }
 }
