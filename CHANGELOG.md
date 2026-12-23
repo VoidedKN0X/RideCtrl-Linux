@@ -4,6 +4,10 @@ What changed in each release of RideCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.RideCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.13 (2026-12-23)
+
+If "Forgot PIN?" is interrupted, RideCtrl now finishes it at the next start, before anything shows.
+
 ## v1.0.12 (2026-12-23)
 
 "Forgot PIN?" now deletes your vehicles, logs and photos first and takes the app lock off last; if something can't be deleted, the lock stays on. The vehicle pages fit the screen with large text, prices are written the way your language does, and the yearly PDF's closing note also fits miles.
