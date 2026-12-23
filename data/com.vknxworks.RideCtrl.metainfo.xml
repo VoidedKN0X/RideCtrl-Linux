@@ -60,6 +60,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.12" date="2026-12-23">
+      <description>
+        <p>"Forgot PIN?" now deletes your vehicles, logs and photos first and takes the app lock off last; if something can't be deleted, the lock stays on. The vehicle pages fit the screen with large text, prices are written the way your language does, and the yearly PDF's closing note also fits miles.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/RideCtrl-Linux/releases/tag/v1.0.12</url>
+    </release>
     <release version="1.0.11" date="2026-12-22">
       <description>
         <p>The field for how much you filled up is called Menge in German and Quantité in French instead of a sum of money, and the costs and yearly report of an electric vehicle say Charging instead of Fuel.</p>
