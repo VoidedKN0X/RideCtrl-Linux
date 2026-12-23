@@ -4,6 +4,10 @@ What changed in each release of RideCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.RideCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.14 (2026-12-23)
+
+The 9:00 reminders are no longer a day late when NtfyCtrl (1.0.9 or older) wakes RideCtrl just before nine.
+
 ## v1.0.13 (2026-12-23)
 
 If "Forgot PIN?" is interrupted, RideCtrl now finishes it at the next start, before anything shows.
