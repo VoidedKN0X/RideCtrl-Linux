@@ -269,21 +269,16 @@ fn forgot(win: &Window) {
     confirm(win.widget(), t("Forgot your PIN?"), t("The PIN can't be recovered. RideCtrl will delete every vehicle, log, photo and setting on this phone and turn the app lock off. If you backed up to a file, you can restore everything from it afterwards."), t("Delete everything and reset"), true, move || {
         let w2 = w.clone();
         rt::spawn_local(async move {
-            // The data first, the lock last: cut off halfway, what is left stays locked.
-            let (tx, rx) = async_channel::bounded::<bool>(1);
-            std::thread::spawn(move || {
-                let data = crate::data::store::forget_everything();
-                let photos = crate::data::photos::delete_all();
-                crate::data::autobackup::clear_password();
-                let _ = tx.send_blocking(data && photos);
-            });
-            if !rx.recv().await.unwrap_or(false) {
+            // Written down first, then the data, the lock last: cut off halfway, it is finished at the
+            // next start.
+            // Its notifications are withdrawn from here, the main thread.
+            if crate::data::reset::begin() {
+                crate::data::reminders::reset();
+            }
+            if !rt::run(crate::data::reset::run()).await {
                 w2.toast(t("Couldn't delete everything, so the app lock stays on. Try again."));
                 return;
             }
-            rt::run(lock::reset()).await;
-            crate::data::reminders::reset();
-            crate::data::settings::reset();
             let s = crate::data::settings::load();
             crate::theme::apply(&s.theme);
             crate::theme::set_options(s.wallpaper_colour, s.reduce_transparency);

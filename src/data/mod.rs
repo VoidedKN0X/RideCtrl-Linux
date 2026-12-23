@@ -7,6 +7,7 @@ pub mod guard;
 pub mod lock;
 pub mod model;
 pub mod paths;
+pub mod reset;
 pub mod photos;
 pub mod reminders;
 pub mod settings;
