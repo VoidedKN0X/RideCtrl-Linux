@@ -60,6 +60,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.15" date="2026-12-23">
+      <description>
+        <p>"Forgot PIN?" also deletes a log file that RideCtrl had set aside because it couldn't be read.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/RideCtrl-Linux/releases/tag/v1.0.15</url>
+    </release>
     <release version="1.0.14" date="2026-12-23">
       <description>
         <p>The 9:00 reminders are no longer a day late when NtfyCtrl (1.0.9 or older) wakes RideCtrl just before nine.</p>
