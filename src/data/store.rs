@@ -259,7 +259,7 @@ pub fn start_empty(keep: bool) {
 }
 
 /// Every log and photo goes ("Forgot PIN?"): unreadable logs too.
-pub fn forget_everything() {
+pub fn forget_everything() -> bool {
     {
         let _w = WRITE_LOCK.lock().unwrap();
         let f = file();
@@ -270,4 +270,5 @@ pub fn forget_everything() {
         READY.store(true, Ordering::SeqCst);
     }
     GENERATION.fetch_add(1, Ordering::SeqCst);
+    !file().exists()
 }

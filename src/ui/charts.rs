@@ -183,9 +183,10 @@ pub fn time_chart(points: Vec<(Date, f64)>, average: Option<f64>, average_label:
                 let l = layout(w, lbl, 8.5, true, false);
                 let (tw, th) = size(&l);
                 set(cr, p.text, 1.0);
-                // Where the line of values doesn't run through it: right or left end of the average
-                // line, above or below it (above on the right when it can't be avoided).
-                let spots = [(left + cw - tw, (ay - th - 2.0).max(0.0)), (left + cw - tw, ay + 3.0), (left, (ay - th - 2.0).max(0.0)), (left, ay + 3.0)];
+                // Where the line of values doesn't run through it: above or below the average line, as
+                // far to the right as possible; when there is no such place, between the two dates.
+                let steps = ((cw - tw) / 12.0).max(0.0) as usize;
+                let spots: Vec<(f64, f64)> = (0..=steps).flat_map(|i| [(left + cw - tw - 12.0 * i as f64, (ay - th - 2.0).max(0.0)), (left + cw - tw - 12.0 * i as f64, ay + 3.0)]).collect();
                 let crossed = |&(lx, ly): &(f64, f64)| {
                     sorted.windows(2).any(|w| {
                         let ((x0, y0), (x1, y1)) = ((x(w[0].0), y(w[0].1)), (x(w[1].0), y(w[1].1)));
@@ -196,8 +197,16 @@ pub fn time_chart(points: Vec<(Date, f64)>, average: Option<f64>, average_label:
                         })
                     })
                 };
-                let (lx, ly) = spots.iter().find(|s| !crossed(s)).copied().unwrap_or(spots[0]);
-                show(cr, &l, lx, ly);
+                if let Some((lx, ly)) = spots.iter().find(|s| !crossed(s)) {
+                    show(cr, &l, *lx, *ly);
+                } else {
+                    // The words when they fit there, else the number alone.
+                    let dates = size(&layout(w, &date_label(sorted[0].0), 8.5, true, false)).0;
+                    let room = width - left - 2.0 * dates - 12.0;
+                    let l = if tw <= room { l } else { layout(w, &label_for(av), 8.5, true, false) };
+                    let (tw, th) = size(&l);
+                    show(cr, &l, left + (width - left - tw) / 2.0, height - th);
+                }
             }
         }
         set(cr, p.accent, 1.0);

@@ -574,7 +574,7 @@
 "Where bought": "Lieu d'achat",
 "Where it came from": "D'où ça vient",
 "White": "Blanche",
-"Worked out from your own logs in RideCtrl. Km ridden counts the rise of the odometer within the year; a stretch between two readings that spans New Year is shared out by days.": "Calculé à partir de vos propres journaux dans RideCtrl. Les km parcourus comptent la hausse du compteur dans l'année ; un intervalle entre deux relevés qui chevauche le Nouvel An est réparti au prorata des jours.",
+"Worked out from your own logs in RideCtrl. The distance ridden counts the rise of the odometer within the year; a stretch between two readings that spans New Year is shared out by days.": "Calculé à partir de vos propres journaux dans RideCtrl. La distance parcourue compte la hausse du compteur dans l'année ; un intervalle entre deux relevés qui chevauche le Nouvel An est réparti au prorata des jours.",
 "Worst full-to-full": "Pire plein à plein",
 "Write the sizes as they're stamped on the jet. A new entry starts from your last setting.": "Écrivez les tailles telles qu'elles sont gravées sur le gicleur. Une nouvelle entrée part de votre dernier réglage.",
 "Wrong PIN": "Code PIN incorrect",
@@ -677,5 +677,6 @@
 "{n} fill added": "{n} plein ajouté",
 "{n} fills added": "{n} pleins ajoutés",
 "{n} fill to add": "{n} plein à ajouter",
-"{n} fills to add": "{n} pleins à ajouter"
+"{n} fills to add": "{n} pleins à ajouter",
+"Couldn't delete everything, so the app lock stays on. Try again.": "Impossible de tout supprimer : le verrouillage reste donc activé. Réessayez."
 }

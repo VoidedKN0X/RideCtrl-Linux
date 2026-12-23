@@ -306,6 +306,16 @@ impl Fmt {
         let sym = currency_symbol(code);
         let n = number_in(self.style, v.abs(), currency_decimals(code), true, true);
         let sign = if v < 0.0 && n.chars().any(|c| c.is_ascii_digit() && c != '0') { "-" } else { "" };
+        self.with_symbol(&sym, sign, &n)
+    }
+    /// Money without its cents, for chart labels.
+    pub fn money_short(&self, v: f64) -> String {
+        let code = &self.settings.currency;
+        let sym = currency_symbol(code);
+        self.with_symbol(&sym, "", &number_in(self.style, v.round(), 0, true, true))
+    }
+    /// An amount with its currency where the language puts it: "€5.20", "€ 5,20", "5,20 €".
+    fn with_symbol(&self, sym: &str, sign: &str, n: &str) -> String {
         match self.style {
             Style::EnUs | Style::EnGb => {
                 if sym.chars().count() == 1 || sym.ends_with('$') { format!("{sign}{sym}{n}") } else { format!("{sign}{sym}\u{a0}{n}") }
@@ -314,24 +324,11 @@ impl Fmt {
             Style::Fr | Style::De => format!("{sign}{n}\u{a0}{sym}"),
         }
     }
-    /// Money without its cents, for chart labels.
-    pub fn money_short(&self, v: f64) -> String {
-        let code = &self.settings.currency;
-        let sym = currency_symbol(code);
-        let n = number_in(self.style, v.round(), 0, true, true);
-        match self.style {
-            Style::EnUs | Style::EnGb => {
-                if sym.chars().count() == 1 || sym.ends_with('$') { format!("{sym}{n}") } else { format!("{sym}\u{a0}{n}") }
-            }
-            Style::Nl => format!("{sym}\u{a0}{n}"),
-            Style::Fr | Style::De => format!("{n}\u{a0}{sym}"),
-        }
-    }
     /// Money per distance unit, e.g. "€0.042 / km".
     pub fn money_per_distance(&self, per_km: Option<f64>) -> String {
         let Some(p) = per_km else { return "–".into() };
         let per_unit = if self.settings.distance == DistanceUnit::Mi { p * KM_PER_MILE } else { p };
-        format!("{}{} / {}", self.currency_symbol(), number_in(self.style, per_unit, 3, true, true), self.distance_unit())
+        format!("{} / {}", self.with_symbol(&currency_symbol(&self.settings.currency), "", &number_in(self.style, per_unit, 3, true, true)), self.distance_unit())
     }
     /// Money per litre, gallon or kWh, from the stored price per litre (or kWh).
     pub fn money_per_volume(&self, per_litre: Option<f64>) -> String {
@@ -340,7 +337,7 @@ impl Fmt {
         let v = p / self.litres_to_user(1.0);
         let three = number_in(self.style, v, 3, true, true);
         let n = if three.ends_with('0') { number_in(self.style, v, 2, true, true) } else { three };
-        format!("{}{n} / {}", self.currency_symbol(), self.volume_unit())
+        format!("{} / {}", self.with_symbol(&currency_symbol(&self.settings.currency), "", &n), self.volume_unit())
     }
     pub fn money_input(&self, v: Option<f64>) -> String {
         v.map(|x| self.plain(x, 2)).unwrap_or_default()
@@ -447,6 +444,15 @@ mod tests {
         assert_eq!(mi.litres_to_user(4.2), 4.2);
         assert_eq!(mi.user_to_litres(4.2), 4.2);
         assert_eq!(mi.for_electric(false).volume_unit(), "gal");
+    }
+
+    #[test]
+    fn prices_put_the_currency_where_the_language_does() {
+        let f = |style| Fmt { settings: Settings { currency: "EUR".into(), ..Settings::default() }, style, electric: false };
+        assert_eq!(f(Style::EnGb).money_per_distance(Some(0.106)), "€0.106 / km");
+        assert_eq!(f(Style::Nl).money_per_distance(Some(0.106)), "€\u{a0}0,106 / km");
+        assert_eq!(f(Style::De).money_per_distance(Some(0.106)), "0,106\u{a0}€ / km");
+        assert_eq!(f(Style::Fr).money_per_volume(Some(1.789)), "1,789\u{a0}€ / L");
     }
 
     #[test]

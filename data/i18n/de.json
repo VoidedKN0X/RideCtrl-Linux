@@ -349,7 +349,7 @@
 "OK": "OK",
 "Odometer": "Kilometerstand",
 "Odometer ({unit})": "Kilometerstand ({unit})",
-"Odometer and trips": "Kilometerstand und Fahrten",
+"Odometer and trips": "Km-Stand und Fahrten",
 "Odometer at the end of the year": "Kilometerstand am Jahresende",
 "Off": "Aus",
 "Offline · everything stays on this phone": "Offline · alles bleibt auf diesem Smartphone",
@@ -574,7 +574,7 @@
 "Where bought": "Gekauft bei",
 "Where it came from": "Woher es stammt",
 "White": "Weiß",
-"Worked out from your own logs in RideCtrl. Km ridden counts the rise of the odometer within the year; a stretch between two readings that spans New Year is shared out by days.": "Aus deinen eigenen Protokollen in RideCtrl berechnet. Die gefahrenen km zählen den Anstieg des Kilometerstands im Jahr; ein Abschnitt zwischen zwei Ständen über Neujahr wird nach Tagen aufgeteilt.",
+"Worked out from your own logs in RideCtrl. The distance ridden counts the rise of the odometer within the year; a stretch between two readings that spans New Year is shared out by days.": "Aus deinen eigenen Protokollen in RideCtrl berechnet. Die gefahrene Strecke zählt den Anstieg des Tachostands im Jahr; ein Abschnitt zwischen zwei Ständen über Neujahr wird nach Tagen aufgeteilt.",
 "Worst full-to-full": "Schlechtestes Voll-zu-Voll",
 "Write the sizes as they're stamped on the jet. A new entry starts from your last setting.": "Schreib die Größen so, wie sie auf der Düse eingeprägt sind. Ein neuer Eintrag beginnt mit deiner letzten Einstellung.",
 "Wrong PIN": "Falsche PIN",
@@ -677,5 +677,6 @@
 "{n} fill added": "{n} Tankvorgang hinzugefügt",
 "{n} fills added": "{n} Tankvorgänge hinzugefügt",
 "{n} fill to add": "{n} Tankvorgang wird hinzugefügt",
-"{n} fills to add": "{n} Tankvorgänge werden hinzugefügt"
+"{n} fills to add": "{n} Tankvorgänge werden hinzugefügt",
+"Couldn't delete everything, so the app lock stays on. Try again.": "Es konnte nicht alles gelöscht werden, deshalb bleibt die App-Sperre an. Versuche es noch einmal."
 }

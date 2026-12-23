@@ -210,7 +210,9 @@ pub fn message_view(icon_name: &str, title: &str, body: Option<&str>, action: Op
         b.append(&gtk::Label::builder().label(body).wrap(true).justify(gtk::Justification::Center).max_width_chars(36).css_classes(["dim-label"]).build());
     }
     if let Some((l, on)) = action {
-        let btn = gtk::Button::builder().label(l).css_classes(["pill", "suggested-action"]).halign(gtk::Align::Center).build();
+        // Wraps: at large text a long German label pushed the page off the screen.
+        let text = gtk::Label::builder().label(l).wrap(true).justify(gtk::Justification::Center).build();
+        let btn = gtk::Button::builder().child(&text).css_classes(["pill", "suggested-action"]).halign(gtk::Align::Center).build();
         btn.connect_clicked(move |_| on());
         b.append(&btn);
     }

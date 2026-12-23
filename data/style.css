@@ -130,7 +130,7 @@ button.photo-button { border-radius: 16px; background: var(--card-bg-color); bor
 .camera-view { background: #000; }
 button.shutter { min-width: 76px; min-height: 76px; border-radius: 999px; background: var(--ctrl-strong); color: var(--ctrl-on-strong); padding: 0; }
 /* The premix calculator, made for the pump */
-button.preset { min-height: 64px; font-family: monospace; font-size: 16.5pt; font-weight: 600; background: var(--card-bg-color); border: 1px solid var(--ctrl-border); border-radius: 16px; }
+button.preset { min-height: 64px; padding: 0 4px; font-family: monospace; font-size: 16.5pt; font-weight: 600; background: var(--card-bg-color); border: 1px solid var(--ctrl-border); border-radius: 16px; }
 button.preset.on { background: var(--ctrl-strong); color: var(--ctrl-on-strong); border-color: transparent; }
 entry.big-field { background: transparent; box-shadow: none; outline: none; font-size: 22.5pt; font-weight: 600; min-height: 48px; }
 .premix-result { font-size: 48pt; font-weight: 700; letter-spacing: -3.2px; font-feature-settings: "tnum"; }

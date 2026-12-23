@@ -129,7 +129,7 @@ pub fn release_buffer(tv: &gtk::TextView) {
 fn field_box(label_text: &str) -> gtk::Box {
     let b = vbox(0);
     b.add_css_class("field");
-    b.append(&gtk::Label::builder().label(label_text).xalign(0.0).css_classes(["field-label"]).build());
+    b.append(&gtk::Label::builder().label(label_text).xalign(0.0).wrap(true).css_classes(["field-label"]).build());
     b
 }
 
@@ -281,7 +281,7 @@ pub fn picker(label_text: &str, value: &str, icon_name: Option<&str>) -> (gtk::B
     let inner = hbox(8);
     let col = vbox(0);
     col.set_hexpand(true);
-    col.append(&gtk::Label::builder().label(label_text).xalign(0.0).css_classes(["field-label"]).build());
+    col.append(&gtk::Label::builder().label(label_text).xalign(0.0).wrap(true).css_classes(["field-label"]).build());
     let v = gtk::Label::builder().label(value).xalign(0.0).wrap(true).css_classes(["field-value"]).build();
     col.append(&v);
     inner.append(&col);

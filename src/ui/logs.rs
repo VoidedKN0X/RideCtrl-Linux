@@ -500,7 +500,7 @@ pub fn costs_page(win: &Window, vid: &str) -> adw::NavigationPage {
             let c = card();
             c.append(&ctrl_label(t("By category")));
             let fm = fmt.clone();
-            c.append(&charts::bar_chart(by_cat.iter().map(|(c, v)| (labels::cost_for(*c, electric).chars().take(5).collect(), *v)).collect(), move |v| fm.money_short(v)));
+            c.append(&charts::bar_chart(by_cat.iter().map(|(c, v)| (labels::cost_for(*c, electric).to_string(), *v)).collect(), move |v| fm.money_short(v)));
             col.append(&c);
         }
         if !by_year.is_empty() {

@@ -68,7 +68,7 @@ pub fn read(name: &str) -> Option<Vec<u8>> {
 }
 
 /// Deletes every photo ("Forgot PIN?").
-pub fn delete_all() {
+pub fn delete_all() -> bool {
     let _g = LOCK.lock().unwrap();
     if let Ok(rd) = std::fs::read_dir(paths::photos_dir()) {
         for e in rd.flatten() {
@@ -76,6 +76,7 @@ pub fn delete_all() {
         }
     }
     evict_all();
+    std::fs::read_dir(paths::photos_dir()).is_ok_and(|mut d| d.next().is_none())
 }
 
 /// Deletes every photo file except [keep] (after a restore).

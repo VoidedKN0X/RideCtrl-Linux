@@ -289,7 +289,7 @@ fn draw(w: &mut Writer, r: &YearReport, fmt: &Fmt) {
     lines(w, t("Tyres fitted"), &r.tyres);
 
     w.gap(14.0);
-    w.muted(t("Worked out from your own logs in RideCtrl. Km ridden counts the rise of the odometer within the year; a stretch between two readings that spans New Year is shared out by days."));
+    w.muted(t("Worked out from your own logs in RideCtrl. The distance ridden counts the rise of the odometer within the year; a stretch between two readings that spans New Year is shared out by days."));
 }
 
 #[cfg(test)]

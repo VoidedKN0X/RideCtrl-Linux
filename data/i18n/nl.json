@@ -349,7 +349,7 @@
 "OK": "OK",
 "Odometer": "Kilometerstand",
 "Odometer ({unit})": "Kilometerstand ({unit})",
-"Odometer and trips": "Kilometerstand en ritten",
+"Odometer and trips": "Km-stand en ritten",
 "Odometer at the end of the year": "Kilometerstand op het einde van het jaar",
 "Off": "Uit",
 "Offline · everything stays on this phone": "Offline · alles blijft op deze telefoon",
@@ -574,7 +574,7 @@
 "Where bought": "Waar gekocht",
 "Where it came from": "Waar het vandaan komt",
 "White": "Wit",
-"Worked out from your own logs in RideCtrl. Km ridden counts the rise of the odometer within the year; a stretch between two readings that spans New Year is shared out by days.": "Berekend uit je eigen logboeken in RideCtrl. Gereden km telt de stijging van de kilometerstand binnen het jaar; een stuk tussen twee standen over de jaarwissel wordt per dag verdeeld.",
+"Worked out from your own logs in RideCtrl. The distance ridden counts the rise of the odometer within the year; a stretch between two readings that spans New Year is shared out by days.": "Berekend uit je eigen logboeken in RideCtrl. De gereden afstand telt de stijging van de tellerstand binnen het jaar; een stuk tussen twee standen over de jaarwissel wordt per dag verdeeld.",
 "Worst full-to-full": "Slechtste vol-tot-vol",
 "Write the sizes as they're stamped on the jet. A new entry starts from your last setting.": "Schrijf de maten zoals ze op de sproeier staan. Een nieuwe notitie begint met je laatste afstelling.",
 "Wrong PIN": "Verkeerde pincode",
@@ -677,5 +677,6 @@
 "{n} fill added": "{n} tankbeurt toegevoegd",
 "{n} fills added": "{n} tankbeurten toegevoegd",
 "{n} fill to add": "{n} tankbeurt toe te voegen",
-"{n} fills to add": "{n} tankbeurten toe te voegen"
+"{n} fills to add": "{n} tankbeurten toe te voegen",
+"Couldn't delete everything, so the app lock stays on. Try again.": "Kon niet alles verwijderen, dus de app-vergrendeling blijft aan. Probeer het opnieuw."
 }
