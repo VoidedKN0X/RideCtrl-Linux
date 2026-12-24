@@ -244,7 +244,7 @@ mod tests {
         assert_eq!(names.len(), 3, "{names:?}");
         assert!(names.contains(&"other.zip".to_string()));
         assert!(names.contains(&"RideCtrl-auto-2020-01-02-0300.zip".to_string()));
-        let ours = names.iter().find(|n| n.starts_with(PREFIX) && !n.contains("2020")).unwrap();
+        let ours = names.iter().find(|n| n.starts_with(PREFIX) && !n.contains("auto-2020-")).unwrap();
         let r = crate::data::backup::read(&std::fs::read(folder.join(ours)).unwrap(), None).unwrap();
         assert_eq!(r.manifest.data.vehicles[0].name, "Test");
         // Not due again right after.
