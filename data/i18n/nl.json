@@ -126,7 +126,6 @@
 "Dark brown": "Donkerbruin",
 "Date": "Datum",
 "Delete": "Wissen",
-"Delete everything and reset": "Alles wissen en opnieuw beginnen",
 "Delete this check?": "Deze controle verwijderen?",
 "Delete this entry?": "Dit item verwijderen?",
 "Delete this vehicle?": "Dit voertuig verwijderen?",
@@ -490,7 +489,6 @@
 "Temperature readings": "Temperatuurmetingen",
 "Temperature readings count for a setting from its date until the date of the next one.": "Temperatuurmetingen tellen voor een afstelling vanaf haar datum tot de datum van de volgende.",
 "Temperatures with this setting": "Temperaturen met deze afstelling",
-"The PIN can't be recovered. RideCtrl will delete every vehicle, log, photo and setting on this phone and turn the app lock off. If you backed up to a file, you can restore everything from it afterwards.": "De pincode kan niet teruggehaald worden. RideCtrl wist elk voertuig, logboek, elke foto en instelling op deze telefoon en zet de app-vergrendeling uit. Als je een back-up naar een bestand maakte, kun je daarna alles terugzetten.",
 "The PINs didn't match. Start again.": "De pincodes kwamen niet overeen. Begin opnieuw.",
 "The backup is damaged or incomplete. Nothing was changed.": "De back-up is beschadigd of onvolledig. Er is niets veranderd.",
 "The check from {date} is deleted for good.": "De controle van {date} wordt voorgoed verwijderd.",
@@ -678,5 +676,11 @@
 "{n} fills added": "{n} tankbeurten toegevoegd",
 "{n} fill to add": "{n} tankbeurt toe te voegen",
 "{n} fills to add": "{n} tankbeurten toe te voegen",
-"Couldn't delete everything, so the app lock stays on. Try again.": "Kon niet alles verwijderen, dus de app-vergrendeling blijft aan. Probeer het opnieuw."
+"Couldn't delete everything, so the app lock stays on. Try again.": "Kon niet alles verwijderen, dus de app-vergrendeling blijft aan. Probeer het opnieuw.",
+"The PIN can't be recovered. The app lock can only go together with everything it protects. On this phone, RideCtrl erases:\n\n• every vehicle with its logs, reminders and photos\n• the password of the automatic backup\n• RideCtrl's settings\n\nBackups you saved to a file or folder stay: you can restore everything from them afterwards. You'll confirm with your phone's password first.": "De pincode kan niet worden hersteld. De app-vergrendeling kan alleen weg samen met alles wat ze beschermt. Op deze telefoon wist RideCtrl:\n\n• elk voertuig met zijn logboeken, herinneringen en foto's\n• het wachtwoord van de automatische back-up\n• de instellingen van RideCtrl\n\nBack-ups die je naar een bestand of map bewaarde, blijven: daaruit kun je nadien alles terugzetten. Je bevestigt eerst met het wachtwoord van je telefoon.",
+"Erase it for good?": "Definitief wissen?",
+"This can't be undone. RideCtrl then opens empty, with the app lock off.": "Dit kan niet ongedaan gemaakt worden. RideCtrl opent daarna leeg, met de app-vergrendeling uit.",
+"Erase everything": "Alles wissen",
+"Continue": "Doorgaan",
+"Couldn't confirm it's you": "Kon niet bevestigen dat jij het bent"
 }

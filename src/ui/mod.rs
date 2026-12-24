@@ -18,6 +18,7 @@ pub mod parts;
 pub mod photos;
 pub mod ridelogs;
 pub mod settings;
+pub mod sheet;
 pub mod tools;
 pub mod widgets;
 pub mod window;

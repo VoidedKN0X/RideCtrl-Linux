@@ -126,7 +126,6 @@
 "Dark brown": "Dunkelbraun",
 "Date": "Datum",
 "Delete": "Löschen",
-"Delete everything and reset": "Alles löschen und zurücksetzen",
 "Delete this check?": "Diesen Check löschen?",
 "Delete this entry?": "Diesen Eintrag löschen?",
 "Delete this vehicle?": "Dieses Fahrzeug löschen?",
@@ -490,7 +489,6 @@
 "Temperature readings": "Temperaturmessungen",
 "Temperature readings count for a setting from its date until the date of the next one.": "Temperaturmessungen zählen für eine Einstellung ab ihrem Datum bis zum Datum der nächsten.",
 "Temperatures with this setting": "Temperaturen mit dieser Einstellung",
-"The PIN can't be recovered. RideCtrl will delete every vehicle, log, photo and setting on this phone and turn the app lock off. If you backed up to a file, you can restore everything from it afterwards.": "Die PIN kann nicht wiederhergestellt werden. RideCtrl löscht alle Fahrzeuge, Protokolle, Fotos und Einstellungen auf diesem Smartphone und schaltet die App-Sperre aus. Wenn du in eine Datei gesichert hast, kannst du danach alles daraus wiederherstellen.",
 "The PINs didn't match. Start again.": "Die PINs stimmen nicht überein. Fang noch einmal an.",
 "The backup is damaged or incomplete. Nothing was changed.": "Die Sicherung ist beschädigt oder unvollständig. Nichts wurde geändert.",
 "The check from {date} is deleted for good.": "Der Check vom {date} wird endgültig gelöscht.",
@@ -678,5 +676,11 @@
 "{n} fills added": "{n} Tankvorgänge hinzugefügt",
 "{n} fill to add": "{n} Tankvorgang wird hinzugefügt",
 "{n} fills to add": "{n} Tankvorgänge werden hinzugefügt",
-"Couldn't delete everything, so the app lock stays on. Try again.": "Es konnte nicht alles gelöscht werden, deshalb bleibt die App-Sperre an. Versuche es noch einmal."
+"Couldn't delete everything, so the app lock stays on. Try again.": "Es konnte nicht alles gelöscht werden, deshalb bleibt die App-Sperre an. Versuche es noch einmal.",
+"The PIN can't be recovered. The app lock can only go together with everything it protects. On this phone, RideCtrl erases:\n\n• every vehicle with its logs, reminders and photos\n• the password of the automatic backup\n• RideCtrl's settings\n\nBackups you saved to a file or folder stay: you can restore everything from them afterwards. You'll confirm with your phone's password first.": "Die PIN lässt sich nicht wiederherstellen. Die App-Sperre kann nur zusammen mit allem verschwinden, was sie schützt. Auf diesem Smartphone löscht RideCtrl:\n\n• jedes Fahrzeug mit seinen Protokollen, Erinnerungen und Fotos\n• das Passwort der automatischen Sicherung\n• die Einstellungen von RideCtrl\n\nSicherungen, die du in eine Datei oder einen Ordner gespeichert hast, bleiben: Daraus kannst du danach alles wiederherstellen. Du bestätigst zuerst mit dem Passwort deines Smartphones.",
+"Erase it for good?": "Endgültig löschen?",
+"This can't be undone. RideCtrl then opens empty, with the app lock off.": "Das lässt sich nicht rückgängig machen. RideCtrl öffnet sich danach leer, mit ausgeschalteter App-Sperre.",
+"Erase everything": "Alles löschen",
+"Continue": "Weiter",
+"Couldn't confirm it's you": "Es ließ sich nicht bestätigen, dass du es bist"
 }

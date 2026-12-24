@@ -126,7 +126,6 @@
 "Dark brown": "Brun foncé",
 "Date": "Date",
 "Delete": "Supprimer",
-"Delete everything and reset": "Tout supprimer et réinitialiser",
 "Delete this check?": "Supprimer ce contrôle ?",
 "Delete this entry?": "Supprimer cette entrée ?",
 "Delete this vehicle?": "Supprimer ce véhicule ?",
@@ -490,7 +489,6 @@
 "Temperature readings": "Relevés de température",
 "Temperature readings count for a setting from its date until the date of the next one.": "Les relevés de température comptent pour un réglage à partir de sa date jusqu'à la date du suivant.",
 "Temperatures with this setting": "Températures avec ce réglage",
-"The PIN can't be recovered. RideCtrl will delete every vehicle, log, photo and setting on this phone and turn the app lock off. If you backed up to a file, you can restore everything from it afterwards.": "Le code PIN ne peut pas être récupéré. RideCtrl supprimera tous les véhicules, journaux, photos et paramètres sur ce téléphone et désactivera le verrouillage. Si vous avez fait une sauvegarde dans un fichier, vous pourrez tout restaurer ensuite.",
 "The PINs didn't match. Start again.": "Les codes PIN ne correspondent pas. Recommencez.",
 "The backup is damaged or incomplete. Nothing was changed.": "La sauvegarde est endommagée ou incomplète. Rien n'a été changé.",
 "The check from {date} is deleted for good.": "Le contrôle du {date} est supprimé définitivement.",
@@ -678,5 +676,11 @@
 "{n} fills added": "{n} pleins ajoutés",
 "{n} fill to add": "{n} plein à ajouter",
 "{n} fills to add": "{n} pleins à ajouter",
-"Couldn't delete everything, so the app lock stays on. Try again.": "Impossible de tout supprimer : le verrouillage reste donc activé. Réessayez."
+"Couldn't delete everything, so the app lock stays on. Try again.": "Impossible de tout supprimer : le verrouillage reste donc activé. Réessayez.",
+"The PIN can't be recovered. The app lock can only go together with everything it protects. On this phone, RideCtrl erases:\n\n• every vehicle with its logs, reminders and photos\n• the password of the automatic backup\n• RideCtrl's settings\n\nBackups you saved to a file or folder stay: you can restore everything from them afterwards. You'll confirm with your phone's password first.": "Le code PIN ne peut pas être récupéré. Le verrouillage de l'app ne peut disparaître qu'avec tout ce qu'il protège. Sur ce téléphone, RideCtrl efface :\n\n• chaque véhicule avec ses journaux, rappels et photos\n• le mot de passe de la sauvegarde automatique\n• les réglages de RideCtrl\n\nLes sauvegardes enregistrées dans un fichier ou un dossier restent : vous pourrez tout restaurer ensuite. Vous confirmerez d'abord avec le mot de passe de votre téléphone.",
+"Erase it for good?": "Effacer définitivement ?",
+"This can't be undone. RideCtrl then opens empty, with the app lock off.": "C'est irréversible. RideCtrl s'ouvre ensuite vide, sans verrouillage de l'app.",
+"Erase everything": "Tout effacer",
+"Continue": "Continuer",
+"Couldn't confirm it's you": "Impossible de confirmer qu'il s'agit de vous"
 }

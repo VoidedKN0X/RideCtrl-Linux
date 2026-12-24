@@ -67,10 +67,14 @@ pub async fn run() -> bool {
     true
 }
 
-/// Every vehicle, log and photo, and the password of the automatic backup.
+/// Every vehicle, log and photo, the password of the automatic backup, and when the last backup and
+/// the last check for reminders were.
 fn erase() -> bool {
     let data = crate::data::store::forget_everything();
     let photos = crate::data::photos::delete_all();
     crate::data::autobackup::clear_password();
+    for f in ["auto_backup.json", "reminders_last_check"] {
+        let _ = std::fs::remove_file(paths::files_dir().join(f));
+    }
     data && photos
 }

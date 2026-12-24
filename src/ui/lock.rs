@@ -266,27 +266,35 @@ pub fn lock_screen(win: &Window) {
 /// every vehicle, log, photo and setting on the phone is deleted and the lock turned off.
 fn forgot(win: &Window) {
     let w = win.clone();
-    confirm(win.widget(), t("Forgot your PIN?"), t("The PIN can't be recovered. RideCtrl will delete every vehicle, log, photo and setting on this phone and turn the app lock off. If you backed up to a file, you can restore everything from it afterwards."), t("Delete everything and reset"), true, move || {
+    confirm(win.widget(), t("Forgot your PIN?"), t("The PIN can't be recovered. The app lock can only go together with everything it protects. On this phone, RideCtrl erases:\n\n• every vehicle with its logs, reminders and photos\n• the password of the automatic backup\n• RideCtrl's settings\n\nBackups you saved to a file or folder stay: you can restore everything from them afterwards. You'll confirm with your phone's password first."), t("Continue"), true, move || {
         let w2 = w.clone();
-        rt::spawn_local(async move {
-            // Written down first, then the data, the lock last: cut off halfway, it is finished at the
-            // next start.
-            // Its notifications are withdrawn from here, the main thread.
-            if crate::data::reset::begin() {
-                crate::data::reminders::reset();
-            }
-            if !rt::run(crate::data::reset::run()).await {
-                w2.toast(t("Couldn't delete everything, so the app lock stays on. Try again."));
-                return;
-            }
-            let s = crate::data::settings::load();
-            crate::theme::apply(&s.theme);
-            crate::theme::set_options(s.wallpaper_colour, s.reduce_transparency);
-            crate::bg::update();
-            lock::unlocked();
-            crate::events::emit(crate::events::Event::Settings);
-            crate::events::emit(crate::events::Event::Data);
-            w2.show_main();
+        confirm(w.widget(), t("Erase it for good?"), t("This can't be undone. RideCtrl then opens empty, with the app lock off."), t("Erase everything"), true, move || {
+            let w3 = w2.clone();
+            rt::spawn_local(async move {
+                // Only the phone's owner may reset it: the phone's own password, through its polkit prompt.
+                if !crate::data::guard::phone_password().await {
+                    w3.toast(t("Couldn't confirm it's you"));
+                    return;
+                }
+                // Written down first, then the data, the lock last: cut off halfway, it is finished at the
+                // next start.
+                // Its notifications are withdrawn from here, the main thread.
+                if crate::data::reset::begin() {
+                    crate::data::reminders::reset();
+                }
+                if !rt::run(crate::data::reset::run()).await {
+                    w3.toast(t("Couldn't delete everything, so the app lock stays on. Try again."));
+                    return;
+                }
+                let s = crate::data::settings::load();
+                crate::theme::apply(&s.theme);
+                crate::theme::set_options(s.wallpaper_colour, s.reduce_transparency);
+                crate::bg::update();
+                lock::unlocked();
+                crate::events::emit(crate::events::Event::Settings);
+                crate::events::emit(crate::events::Event::Data);
+                w3.show_main();
+            });
         });
     });
 }

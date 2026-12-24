@@ -2,7 +2,13 @@
 Type=Application
 Name=RideCtrl
 GenericName=Vehicle log
+GenericName[nl]=Voertuiglogboek
+GenericName[fr]=Carnet de véhicule
+GenericName[de]=Fahrzeugbuch
 Comment=Offline maintenance, fuel and mod log for your vehicles
+Comment[nl]=Offline logboek voor onderhoud, tanken en mods van je voertuigen
+Comment[fr]=Carnet hors ligne d'entretien, de carburant et de modifications pour vos véhicules
+Comment[de]=Offline-Fahrzeugbuch für Wartung, Tanken und Umbauten
 Exec=ridectrl
 Icon=com.vknxworks.RideCtrl
 Terminal=false
@@ -15,12 +21,21 @@ Actions=fuel;premix;temp;
 
 [Desktop Action fuel]
 Name=Add fuel
+Name[nl]=Tankbeurt toevoegen
+Name[fr]=Ajouter un plein
+Name[de]=Tanken eintragen
 Exec=ridectrl --shortcut fuel
 
 [Desktop Action premix]
 Name=Premix
+Name[nl]=Mengsmering
+Name[fr]=Prémélange
+Name[de]=Gemisch
 Exec=ridectrl --shortcut premix
 
 [Desktop Action temp]
 Name=Temp reading
+Name[nl]=Temperatuurmeting
+Name[fr]=Relevé de température
+Name[de]=Temperaturmessung
 Exec=ridectrl --shortcut temp

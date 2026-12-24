@@ -5,20 +5,50 @@
   <project_license>GPL-3.0-only</project_license>
   <name>RideCtrl</name>
   <summary>Offline maintenance, fuel and mod log for your vehicles</summary>
+  <summary xml:lang="nl">Offline logboek voor onderhoud, tanken en mods van je voertuigen</summary>
+  <summary xml:lang="fr">Carnet hors ligne d'entretien, de carburant et de modifications pour vos véhicules</summary>
+  <summary xml:lang="de">Offline-Fahrzeugbuch für Wartung, Tanken und Umbauten</summary>
   <developer id="com.vknxworks">
     <name>VKNXWorks</name>
   </developer>
   <description>
     <p>RideCtrl is an offline maintenance, fuel and mod log for your scooter, motorbike or car. It never goes online.</p>
+    <p xml:lang="nl">RideCtrl is een offline logboek voor onderhoud, tanken en mods van je scooter, motor of auto. Het gaat nooit online.</p>
+    <p xml:lang="fr">RideCtrl est un carnet hors ligne d'entretien, de carburant et de modifications pour votre scooter, moto ou voiture. Il ne va jamais en ligne.</p>
+    <p xml:lang="de">RideCtrl ist ein Offline-Fahrzeugbuch für Wartung, Tanken und Umbauten an Roller, Motorrad oder Auto. Es geht nie online.</p>
     <p>It is the Linux version of RideCtrl for Android. Written natively in Rust with GTK 4 and libadwaita for postmarketOS and other Linux phones with Phosh: no Android runtime, no emulation, no web view.</p>
+    <p xml:lang="nl">Het is de Linux-versie van RideCtrl voor Android. Rechtstreeks in Rust geschreven met GTK 4 en libadwaita, voor postmarketOS en andere Linux-telefoons met Phosh: geen Android-runtime, geen emulatie, geen webweergave.</p>
+    <p xml:lang="fr">C'est la version Linux de RideCtrl pour Android. Écrit nativement en Rust avec GTK 4 et libadwaita pour postmarketOS et les autres téléphones Linux avec Phosh : ni environnement Android, ni émulation, ni vue web.</p>
+    <p xml:lang="de">Es ist die Linux-Version von RideCtrl für Android. Nativ in Rust mit GTK 4 und libadwaita geschrieben, für postmarketOS und andere Linux-Telefone mit Phosh: keine Android-Laufzeit, keine Emulation, keine Webansicht.</p>
     <ul>
       <li>A garage with every vehicle</li>
+      <li xml:lang="nl">Een garage met al je voertuigen</li>
+      <li xml:lang="fr">Un garage avec tous vos véhicules</li>
+      <li xml:lang="de">Eine Garage mit allen Fahrzeugen</li>
       <li>Fuel log with economy charts</li>
+      <li xml:lang="nl">Tanklogboek met verbruiksgrafieken</li>
+      <li xml:lang="fr">Carnet de carburant avec graphiques de consommation</li>
+      <li xml:lang="de">Tankbuch mit Verbrauchsdiagrammen</li>
       <li>Maintenance with reminders, and a parts inventory</li>
+      <li xml:lang="nl">Onderhoud met herinneringen, en een onderdelenvoorraad</li>
+      <li xml:lang="fr">Entretien avec rappels, et un stock de pièces</li>
+      <li xml:lang="de">Wartung mit Erinnerungen und ein Teilebestand</li>
       <li>Mods, jetting, tyre and temperature logs</li>
+      <li xml:lang="nl">Logboeken voor mods, sproeiers, banden en temperatuur</li>
+      <li xml:lang="fr">Journaux des modifications, gicleurs, pneus et températures</li>
+      <li xml:lang="de">Protokolle für Umbauten, Bedüsung, Reifen und Temperaturen</li>
       <li>Pre-ride checklists and documents</li>
+      <li xml:lang="nl">Checklists voor het rijden en documenten</li>
+      <li xml:lang="fr">Listes de contrôle avant départ et documents</li>
+      <li xml:lang="de">Checklisten vor der Fahrt und Dokumente</li>
       <li>Costs and a yearly report as a PDF</li>
+      <li xml:lang="nl">Kosten en een jaaroverzicht als pdf</li>
+      <li xml:lang="fr">Coûts et rapport annuel en PDF</li>
+      <li xml:lang="de">Kosten und ein Jahresbericht als PDF</li>
       <li>Encrypted on the phone, with backups and app lock</li>
+      <li xml:lang="nl">Versleuteld op de telefoon, met back-ups en app-vergrendeling</li>
+      <li xml:lang="fr">Chiffré sur le téléphone, avec sauvegardes et verrouillage de l'app</li>
+      <li xml:lang="de">Auf dem Telefon verschlüsselt, mit Sicherungen und App-Sperre</li>
     </ul>
   </description>
   <launchable type="desktop-id">com.vknxworks.RideCtrl.desktop</launchable>
