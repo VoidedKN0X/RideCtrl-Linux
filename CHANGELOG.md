@@ -4,6 +4,10 @@ What changed in each release of RideCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.RideCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.17 (2026-12-25)
+
+Security: while RideCtrl is locked, open menus and windows are hidden too. They come back when you unlock it, with what you typed.
+
 ## v1.0.16 (2026-12-24)
 
 Forgot PIN? now lists what will be erased, asks twice, and asks for your phone's own password first.
