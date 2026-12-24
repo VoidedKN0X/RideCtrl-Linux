@@ -280,6 +280,7 @@ pub fn specs_page(win: &Window, vid: &str) -> adw::NavigationPage {
             b.add_css_class("field");
             b.append(&gtk::Label::builder().label(t("Value")).xalign(0.0).css_classes(["field-label"]).build());
             let e = gtk::Entry::builder().text(&existing.value).has_frame(false).max_length(400).css_classes(["field-entry"]).build();
+            e.update_property(&[gtk::accessible::Property::Label(t("Value"))]);
             let s2 = save.clone();
             e.connect_changed(move |_| s2.set_sensitive(true));
             b.append(&e);
@@ -290,6 +291,7 @@ pub fn specs_page(win: &Window, vid: &str) -> adw::NavigationPage {
         b.add_css_class("field");
         b.append(&gtk::Label::builder().label(t("Source / notes")).xalign(0.0).css_classes(["field-label"]).build());
         let src = gtk::Entry::builder().text(&existing.source).has_frame(false).max_length(200).placeholder_text(t("Where it came from")).css_classes(["field-entry"]).build();
+        src.update_property(&[gtk::accessible::Property::Label(t("Source / notes"))]);
         let s2 = save.clone();
         src.connect_changed(move |_| s2.set_sensitive(true));
         b.append(&src);

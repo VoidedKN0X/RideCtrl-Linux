@@ -386,6 +386,7 @@ pub fn premix_page(_win: &Window, vid: Option<&str>) -> adw::NavigationPage {
             hero_label.set_label(&(if rev { t("Mix with this much fuel") } else { t("Oil to add") }).to_uppercase());
             hero_meta.set_label(&r.map(|r| format!("{r}:1")).unwrap_or_default());
             input_label.set_label(&(if rev { t("Oil you have") } else { t("Fuel to mix") }).to_uppercase());
+            amount.update_property(&[gtk::accessible::Property::Label(if rev { t("Oil you have") } else { t("Fuel to mix") })]);
             amount_label.set_label(&if rev { t("Oil (ml)").to_string() } else { f("Fuel ({unit})", &[("unit", &fmt.volume_unit())]) });
             amount_unit.set_label(if rev { "ml" } else { fmt.volume_unit() });
             let v = vehicle_id.borrow().as_ref().and_then(|i| store::data().vehicle(i).cloned());
@@ -465,6 +466,9 @@ pub fn premix_page(_win: &Window, vid: Option<&str>) -> adw::NavigationPage {
     ob_box.add_css_class("field");
     ob_box.append(&gtk::Label::builder().label(t("2-stroke oil")).xalign(0.0).css_classes(["field-label"]).build());
     ob_box.append(&oil_brand);
+    for (e, name) in [(&ratio, t("Ratio")), (&oil_brand, t("2-stroke oil"))] {
+        e.update_property(&[gtk::accessible::Property::Label(name)]);
+    }
     col.append(&ob_box);
     col.append(&save_btn);
     col.append(&note(t("Use the ratio your oil and engine call for. RideCtrl only does the arithmetic: ml of oil = litres × 1000 ÷ ratio.")));

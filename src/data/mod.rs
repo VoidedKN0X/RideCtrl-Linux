@@ -1,4 +1,5 @@
 pub mod autobackup;
+pub mod away;
 pub mod backup;
 pub mod csvimport;
 pub mod date;

@@ -154,6 +154,7 @@ impl Field {
 pub fn text(form: &Rc<Form>, label_text: &str, value: &str, max: usize, placeholder: Option<&str>) -> Field {
     let b = field_box(label_text);
     let e = gtk::Entry::builder().text(value).has_frame(false).css_classes(["field-entry"]).build();
+    e.update_property(&[gtk::accessible::Property::Label(label_text)]);
     if let Some(p) = placeholder {
         e.set_placeholder_text(Some(p));
     }

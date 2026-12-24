@@ -451,6 +451,7 @@ pub fn checklist_page(win: &Window, vid: &str) -> adw::NavigationPage {
             nb.add_css_class("field");
             nb.append(&gtk::Label::builder().label(t("Notes")).xalign(0.0).css_classes(["field-label"]).build());
             let ne = gtk::Entry::builder().text(notes_text.borrow().as_str()).has_frame(false).max_length(500).css_classes(["field-entry"]).build();
+            ne.update_property(&[gtk::accessible::Property::Label(t("Notes"))]);
             let nt = notes_text.clone();
             ne.connect_changed(move |e| {
                 nt.replace(e.text().to_string());
