@@ -32,7 +32,8 @@ impl Window {
         let nav = adw::NavigationView::new();
         let toasts = adw::ToastOverlay::new();
         toasts.set_child(Some(&nav));
-        let win = adw::ApplicationWindow::builder().application(app).title("RideCtrl").default_width(400).default_height(800).width_request(360).height_request(294).content(&toasts).build();
+        let win = adw::ApplicationWindow::builder().application(app).title("RideCtrl").default_width(400).default_height(800).width_request(360).height_request(294).build();
+        crate::ui::cover::install(&win, &toasts);
         // Closed screens and dialogs are freed (release.rs).
         crate::ui::release::watch(&win, &nav);
         win.connect_close_request(|_| {
@@ -126,15 +127,6 @@ impl Window {
 
     /// The logs finished loading (they load while the window opens).
     pub fn data_ready(&self) {
-        if lock::enabled() && lock::is_locked() {
-            // The lock screen stays on top; what's under it is rebuilt.
-            let lock_page = self.0.nav.find_page("lock");
-            self.show_main();
-            if let Some(p) = lock_page {
-                self.0.nav.push(&p);
-            }
-            return;
-        }
         self.show_main();
     }
 
@@ -152,7 +144,7 @@ impl Window {
     }
 
     pub fn show_lock(&self) {
-        if self.0.nav.visible_page().and_then(|p| p.tag()).as_deref() == Some("lock") {
+        if crate::ui::cover::shown(&self.0.win) {
             return;
         }
         lock::lock();

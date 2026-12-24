@@ -154,6 +154,10 @@ fn activate(app: &adw::Application, show: bool, action: Option<String>) {
         }
     };
     if show {
+        // Locked before it's on the screen again, not once it is.
+        if data::lock::needs_unlock() {
+            w.show_lock();
+        }
         w.present();
     }
     if let Some(a) = action {

@@ -11,6 +11,7 @@ pub mod fuel;
 pub mod garage;
 pub mod home;
 pub mod labels;
+pub mod cover;
 pub mod lock;
 pub mod logs;
 pub mod maintenance;
