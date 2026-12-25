@@ -149,7 +149,7 @@ fn build(win: &Window, col: &gtk::Box, busy: &adw::Spinner) {
             rt::spawn(|| autobackup::run_if_due(true), move |problem| {
                 set_busy(&b2, false);
                 if problem.is_none() {
-                    w2.toast(t("Backup saved"));
+                    w2.toast(&saved_text(autobackup::status().missing_photos));
                 }
                 events::emit(Event::Backup);
             });
@@ -331,6 +331,12 @@ fn missing_photos(n: usize) -> String {
     plural(n as i64, "{n} photo couldn't be read and isn't in it. Keep an older backup that still has it.", "{n} photos couldn't be read and aren't in it. Keep an older backup that still has them.", &[])
 }
 
+/// "Backup saved", and how many photos aren't in it.
+fn saved_text(missing: usize) -> String {
+    let saved = t("Backup saved");
+    if missing == 0 { saved.into() } else { format!("{saved}. {}", missing_photos(missing)) }
+}
+
 fn start_backup(win: &Window, busy: &adw::Spinner, password: Option<String>) {
     if busy.is_visible() {
         return;
@@ -355,8 +361,7 @@ fn start_backup(win: &Window, busy: &adw::Spinner, password: Option<String>) {
             move |ok| {
                 set_busy(&b2, false);
                 match ok {
-                    Some(0) => w2.toast(t("Backup saved")),
-                    Some(n) => w2.toast(&format!("{}. {}", t("Backup saved"), missing_photos(n))),
+                    Some(n) => w2.toast(&saved_text(n)),
                     None => w2.toast(t("Couldn't save the file")),
                 }
             },
