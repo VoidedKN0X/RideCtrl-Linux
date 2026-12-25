@@ -90,7 +90,13 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
-    <release version="1.0.17" date="2026-12-24">
+    <release version="1.0.18" date="2026-12-25">
+      <description>
+        <p>Privacy: when you took a photo in RideCtrl and left the app with that page open, the camera stayed on, behind the app lock and while another app was in front. Nothing was saved or shown. The camera now stops as soon as the page is no longer in front of you.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/RideCtrl-Linux/releases/tag/v1.0.18</url>
+    </release>
+    <release version="1.0.17" date="2026-12-25">
       <description>
         <p>Security: while RideCtrl is locked, open menus and windows are hidden too. They come back when you unlock it, with what you typed.</p>
       </description>

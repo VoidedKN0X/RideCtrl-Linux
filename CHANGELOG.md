@@ -4,6 +4,10 @@ What changed in each release of RideCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.RideCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.18 (2026-12-25)
+
+Privacy: when you took a photo in RideCtrl and left the app with that page open, the camera stayed on, behind the app lock and while another app was in front. Nothing was saved or shown. The camera now stops as soon as the page is no longer in front of you.
+
 ## v1.0.17 (2026-12-25)
 
 Security: while RideCtrl is locked, open menus and windows are hidden too. They come back when you unlock it, with what you typed.
