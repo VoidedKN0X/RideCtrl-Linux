@@ -14,6 +14,7 @@ pub mod labels;
 pub mod cover;
 pub mod in_front;
 pub mod lock;
+pub mod unreadable;
 pub mod logs;
 pub mod maintenance;
 pub mod parts;

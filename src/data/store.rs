@@ -12,6 +12,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 
+use crate::intact;
 use crate::data::keys;
 use crate::data::model::AppData;
 use crate::data::paths;
@@ -22,14 +23,14 @@ static UNREADABLE: AtomicBool = AtomicBool::new(false);
 static GENERATION: AtomicU64 = AtomicU64::new(0);
 /// A change not written yet.
 static DIRTY: AtomicBool = AtomicBool::new(false);
-static WRITER: OnceLock<std::sync::mpsc::Sender<(u64, Arc<AppData>)>> = OnceLock::new();
+static WRITER: OnceLock<std::sync::mpsc::Sender<u64>> = OnceLock::new();
 static WRITE_LOCK: Mutex<()> = Mutex::new(());
 
 const FILE: &str = "data.json";
 const TMP: &str = "data.json.tmp";
 const ASIDE: &str = "data.json.unreadable";
 
-fn file() -> PathBuf {
+pub fn file() -> PathBuf {
     paths::files_dir().join(FILE)
 }
 
@@ -40,6 +41,11 @@ pub fn data() -> Arc<AppData> {
 
 pub fn ready() -> bool {
     READY.load(Ordering::SeqCst)
+}
+
+/// Every log that was ever saved here is known: what isn't in the logs may be deleted.
+pub fn complete() -> bool {
+    !unreadable() && intact::complete(&file())
 }
 
 /// The saved logs are encrypted and can't be opened: nothing is written while this is true.
@@ -90,20 +96,22 @@ fn load(migrate: bool) -> Option<AppData> {
     if !f.exists() {
         return Some(AppData::new());
     }
-    let Ok(bytes) = std::fs::read(&f) else {
-        if migrate {
-            set_aside(&f);
-        }
-        return Some(AppData::new());
-    };
+    // (There, but it can't be read: never taken for "no logs".)
+    let Some(bytes) = intact::bytes(&f).ok()? else { return Some(AppData::new()) };
     let sealed = keys::is_sealed(&bytes);
     let plain = plain_of(bytes)?;
-    let Some(data) = decode(&plain) else {
-        if migrate {
-            set_aside(&f);
+    // What can't be read costs only itself, and a copy of the whole file is kept.
+    let (data, state) = intact::parse::<AppData>(&f, &plain);
+    match state {
+        intact::State::Untouchable => return None,
+        intact::State::Damaged => {
+            if migrate && let Ok(j) = serde_json::to_vec(&data) {
+                let _ = intact::write(&f, &keys::get(true).and_then(|k| keys::seal(&k, &j)).unwrap_or(j));
+            }
+            return Some(data);
         }
-        return Some(AppData::new());
-    };
+        _ => {}
+    }
     if migrate && !sealed
         && let Some(key) = keys::get(true) {
             seal_in_place(&key, &f, &plain);
@@ -155,37 +163,42 @@ pub fn read_saved() -> Option<AppData> {
     load(false)
 }
 
-fn writer() -> &'static std::sync::mpsc::Sender<(u64, Arc<AppData>)> {
+fn writer() -> &'static std::sync::mpsc::Sender<u64> {
     WRITER.get_or_init(|| {
-        let (tx, rx) = std::sync::mpsc::channel::<(u64, Arc<AppData>)>();
+        let (tx, rx) = std::sync::mpsc::channel::<u64>();
         std::thread::spawn(move || {
-            while let Ok((mut generation, mut snapshot)) = rx.recv() {
+            while let Ok(mut generation) = rx.recv() {
                 // Only the newest state matters.
-                while let Ok((g, s)) = rx.try_recv() {
+                while let Ok(g) = rx.try_recv() {
                     generation = g;
-                    snapshot = s;
                 }
                 if generation != GENERATION.load(Ordering::SeqCst) {
                     continue;
                 }
-                persist(&snapshot);
+                persist();
             }
         });
         tx
     })
 }
 
-fn persist(snapshot: &AppData) {
+/// Writes the logs as they are now.
+fn persist() {
     let _w = WRITE_LOCK.lock().unwrap();
     // Never before the logs were read, nor over logs that can't be opened.
     if unreadable() || !ready() {
         return;
     }
+    // (In this order: a change made from here on is either in what is read now, or counts as unsaved again.)
     DIRTY.store(false, Ordering::SeqCst);
-    let Ok(plain) = serde_json::to_vec(snapshot) else { return };
+    let Ok(plain) = serde_json::to_vec(&*data()) else { return };
     // Encrypted when there's a data key; the ordinary file otherwise.
     let bytes = keys::get(true).and_then(|k| keys::seal(&k, &plain)).unwrap_or(plain);
-    let _ = paths::write_atomic(&file(), &bytes);
+    if intact::write(&file(), &bytes).is_err() {
+        // Only in memory: tried again at the next change and before quitting, and you are told.
+        DIRTY.store(true, Ordering::SeqCst);
+        crate::events::send(crate::events::Event::NotSaved);
+    }
 }
 
 /// Changes the logs (main thread). Shown at once, saved in the background.
@@ -193,17 +206,15 @@ pub fn update(f: impl FnOnce(&mut AppData)) {
     if unreadable() || !ready() {
         return;
     }
-    let next = {
+    {
         let mut g = DATA.lock().unwrap();
         let mut d = g.as_deref().cloned().unwrap_or_else(AppData::new);
         f(&mut d);
-        let a = Arc::new(d);
-        *g = Some(a.clone());
-        a
-    };
+        *g = Some(Arc::new(d));
+    }
     let generation = GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
     DIRTY.store(true, Ordering::SeqCst);
-    let _ = writer().send((generation, next));
+    let _ = writer().send(generation);
     changed();
 }
 
@@ -212,13 +223,14 @@ pub fn replace_all(d: AppData) {
     update(move |x| *x = d);
 }
 
-/// Saves the newest state now (before quitting, and after a restore).
-pub fn flush() {
-    if !DIRTY.load(Ordering::SeqCst) {
-        return;
+/// Saves the newest state now (before quitting, and after a restore). False: it isn't on the disk.
+pub fn flush() -> bool {
+    // (A write that is going on first: it may still fail.)
+    drop(WRITE_LOCK.lock().unwrap());
+    if DIRTY.load(Ordering::SeqCst) {
+        persist();
     }
-    let d = data();
-    persist(&d);
+    !DIRTY.load(Ordering::SeqCst)
 }
 
 fn changed() {
@@ -268,9 +280,11 @@ pub fn forget_everything() -> bool {
         for a in aside_files(&paths::files_dir()) {
             let _ = std::fs::remove_file(a);
         }
+        intact::forget(&paths::files_dir());
         UNREADABLE.store(false, Ordering::SeqCst);
         *DATA.lock().unwrap() = Some(Arc::new(AppData::new()));
         READY.store(true, Ordering::SeqCst);
+        DIRTY.store(false, Ordering::SeqCst);
     }
     GENERATION.fetch_add(1, Ordering::SeqCst);
     !file().exists() && aside_files(&paths::files_dir()).is_empty()

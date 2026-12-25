@@ -445,8 +445,10 @@ fn confirm_restore(win: &Window, busy: &adw::Spinner, rb: ReadBackup) {
                 store::replace_all(data);
                 let k = keep.clone();
                 std::thread::spawn(move || {
-                    store::flush();
-                    photos::delete_except(&k);
+                    // (Not saved: the logs on the disk still name the old photos.)
+                    if store::flush() {
+                        photos::delete_except(&k);
+                    }
                 });
                 settings::update(|s| manifest.apply_to(s));
                 events::emit(Event::Settings);

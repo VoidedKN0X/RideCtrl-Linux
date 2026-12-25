@@ -12,6 +12,8 @@ pub enum Event {
     Data,
     Settings,
     Backup,
+    /// The logs couldn't be written (a full phone).
+    NotSaved,
 }
 
 type Listener = (Event, Box<dyn Fn() -> bool>);
@@ -34,6 +36,11 @@ pub fn init() {
             emit(e);
         }
     });
+}
+
+/// From any thread.
+pub fn send(e: Event) {
+    let _ = channel().0.try_send(e);
 }
 
 /// [f] runs on every [e] while [w] is alive (main thread).

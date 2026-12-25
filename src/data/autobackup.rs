@@ -48,11 +48,11 @@ fn status_path() -> PathBuf {
 }
 
 pub fn status() -> Status {
-    std::fs::read(status_path()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+    crate::intact::load(&status_path())
 }
 
 fn save_status(s: &Status) {
-    let _ = paths::write_atomic(&status_path(), &serde_json::to_vec(s).unwrap_or_default());
+    let _ = crate::intact::write(&status_path(), &serde_json::to_vec(s).unwrap_or_default());
 }
 
 /// One of RideCtrl's finished automatic backups: only these count towards "keep the newest".
@@ -193,7 +193,10 @@ fn write() -> Option<Problem> {
         let _ = std::fs::remove_file(&part);
         return Some(Problem::WriteFailed);
     }
-    prune(&folder, s.auto_backup_keep.max(1) as usize);
+    // (With a part of the logs lost, an older backup may be the only one that still has it.)
+    if crate::data::store::complete() {
+        prune(&folder, s.auto_backup_keep.max(1) as usize);
+    }
     None
 }
 

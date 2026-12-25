@@ -21,6 +21,9 @@ mod camera;
 mod data;
 mod events;
 mod i18n;
+// (Shared: each app uses the part it needs.)
+#[allow(dead_code)]
+mod intact;
 mod ntfyctrl;
 mod pdf;
 mod rt;
@@ -63,6 +66,8 @@ pub fn exe_path() -> String {
 fn main() -> glib::ExitCode {
     data::guard::harden_process();
     let _ = rt::rt();
+    // How the lock's file is, before anything is written.
+    data::lock::init();
     // "Forgot PIN?" that was cut off is finished before anything shows.
     if data::reset::pending() {
         data::reminders::reset();
@@ -71,14 +76,8 @@ fn main() -> glib::ExitCode {
     // The app lock's state in the keyring and in the app's files are brought in line, off the start
     // path (it asks the keyring). A lock that was taken off by deleting a file comes back on.
     std::thread::spawn(|| {
-        if data::lock::reconcile() {
-            gtk::glib::MainContext::default().invoke(|| {
-                match ui::window::Window::current() {
-                    Some(w) => w.show_lock(),
-                    None => data::lock::lock(),
-                }
-            });
-        }
+        let turned_on = data::lock::reconcile();
+        gtk::glib::MainContext::default().invoke(move || ui::lock::settled(turned_on));
     });
     gio::resources_register_include!("ridectrl.gresource").expect("bundled resources");
     let app = adw::Application::builder().application_id(app_id()).flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE).build();
@@ -118,7 +117,8 @@ fn main() -> glib::ExitCode {
             if !data::store::unreadable() {
                 let d = data::store::data();
                 std::thread::spawn(move || {
-                    if !d.vehicles.is_empty() {
+                    // (Nor with logs of which a part couldn't be read.)
+                    if !d.vehicles.is_empty() && data::store::complete() {
                         data::photos::sweep(&d.photo_names());
                     }
                     data::photos::seal_all();
@@ -138,7 +138,9 @@ fn main() -> glib::ExitCode {
         activate(app, !background || shortcut.is_some(), shortcut);
         glib::ExitCode::SUCCESS
     });
-    app.connect_shutdown(|_| data::store::flush());
+    app.connect_shutdown(|_| {
+        data::store::flush();
+    });
     let args: Vec<String> = std::env::args().collect();
     app.run_with_args(&args)
 }
