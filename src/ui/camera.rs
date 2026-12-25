@@ -2,7 +2,7 @@
 //! Taking a photo (Android hands this to the camera app): a live preview and a shutter button.
 //! The picture is turned upright, downscaled and stored like a picked one.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -34,25 +34,50 @@ pub fn take(win: &Window, on: impl Fn(String) + 'static) {
             }
         });
     }
-    match camera::start(1920, 1080, move |f| {
-        let _ = tx.try_send(f);
-    }) {
-        Some(c) => {
-            cam.replace(Some(c));
-        }
-        None => {
-            shutter.set_visible(false);
-            let msg = message_view("camera-disabled-symbolic", t("No camera found"), Some(t("Use Gallery to add a picture you already have.")), None);
-            overlay.add_overlay(&msg);
-        }
-    }
+    // The camera runs only while the page is on screen and the window in front: not behind the app lock
+    // (which isn't a page: "hidden" doesn't come), nor behind another app.
+    let over = Rc::new(Cell::new(false));
+    let run: Rc<dyn Fn()> = {
+        let (cam, over, w, pic, shutter, overlay) = (cam.clone(), over.clone(), win.widget().downgrade(), pic.downgrade(), shutter.downgrade(), overlay.downgrade());
+        Rc::new(move || {
+            let (Some(w), Some(pic), Some(shutter), Some(overlay)) = (w.upgrade(), pic.upgrade(), shutter.upgrade(), overlay.upgrade()) else { return };
+            if over.get() || !pic.is_mapped() || !w.is_active() {
+                cam.replace(None);
+                return;
+            }
+            if cam.borrow().is_some() {
+                return;
+            }
+            let tx = tx.clone();
+            match camera::start(1920, 1080, move |f| {
+                let _ = tx.try_send(f);
+            }) {
+                Some(c) => {
+                    cam.replace(Some(c));
+                }
+                None => {
+                    over.set(true);
+                    shutter.set_visible(false);
+                    let msg = message_view("camera-disabled-symbolic", t("No camera found"), Some(t("Use Gallery to add a picture you already have.")), None);
+                    overlay.add_overlay(&msg);
+                }
+            }
+        })
+    };
+    let r = run.clone();
+    pic.connect_map(move |_| r());
+    let r = run.clone();
+    pic.connect_unmap(move |_| r());
+    let r = run.clone();
+    let active = RefCell::new(Some(win.widget().connect_is_active_notify(move |_| r())));
     let on = Rc::new(on);
     {
-        let (cam, w) = (cam.clone(), win.clone());
+        let (cam, w, over) = (cam.clone(), win.clone(), over.clone());
         shutter.connect_clicked(move |b| {
             let Some(frame) = cam.borrow().as_ref().and_then(|c| c.latest.lock().ok().and_then(|l| l.clone())) else { return };
             b.set_sensitive(false);
             // The preview stops; the picture is stored.
+            over.set(true);
             cam.replace(None);
             let (w2, on) = (w.clone(), on.clone());
             rt::spawn(
@@ -71,8 +96,13 @@ pub fn take(win: &Window, on: impl Fn(String) + 'static) {
         });
     }
     // The camera stops when the page goes.
+    let w = win.widget().downgrade();
     page.connect_hidden(move |_| {
+        over.set(true);
         cam.replace(None);
+        if let (Some(w), Some(id)) = (w.upgrade(), active.borrow_mut().take()) {
+            w.disconnect(id);
+        }
     });
     win.push(&page);
 }
