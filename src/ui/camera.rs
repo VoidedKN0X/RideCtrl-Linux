@@ -28,9 +28,11 @@ pub fn take(win: &Window, on: impl Fn(String) + 'static) {
     let cam: Rc<RefCell<Option<Camera>>> = Rc::new(RefCell::new(None));
     let (tx, rx) = async_channel::bounded::<Arc<Rgba>>(1);
     {
-        let pic = pic.clone();
+        // (Weakly: the picture's own watcher holds the other end of this channel.)
+        let pic = pic.downgrade();
         glib::spawn_future_local(async move {
             while let Ok(img) = rx.recv().await {
+                let Some(pic) = pic.upgrade() else { break };
                 pic.set_paintable(Some(&photos::rgba_texture(&img)));
             }
         });
@@ -66,6 +68,9 @@ pub fn take(win: &Window, on: impl Fn(String) + 'static) {
         }
     };
     in_front::watch(&pic, run);
+    // Test builds say when the page is really gone, not only closed.
+    #[cfg(feature = "testhooks")]
+    pic.add_weak_ref_notify_local(|| eprintln!("TEST camera page: freed"));
     let on = Rc::new(on);
     {
         let (cam, w, over) = (cam.clone(), win.clone(), over.clone());
