@@ -8,7 +8,8 @@
 //! ordinary file. A sealed file that can't be opened is never overwritten: the app shows "Can't
 //! open your logs" instead of an empty garage.
 
-use std::path::PathBuf;
+use std::io::ErrorKind;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 
@@ -45,7 +46,7 @@ pub fn ready() -> bool {
 
 /// Every log that was ever saved here is known: what isn't in the logs may be deleted.
 pub fn complete() -> bool {
-    !unreadable() && intact::complete(&file())
+    !unreadable() && intact::complete(&file()) && all_known(&paths::files_dir())
 }
 
 /// The saved logs are encrypted and can't be opened: nothing is written while this is true.
@@ -66,18 +67,46 @@ fn plain_of(bytes: Vec<u8>) -> Option<Vec<u8>> {
     keys::open(&key, &bytes)
 }
 
-/// Moves an unreadable file out of the way without deleting it (or an earlier one set aside).
-fn set_aside(f: &std::path::Path) {
-    let dir = f.parent().map(|p| p.to_path_buf()).unwrap_or_default();
-    let mut aside = dir.join(ASIDE);
-    if aside.exists() {
-        aside = dir.join(format!("{ASIDE}.{}", crate::data::date::now_ms()));
-    }
-    let _ = std::fs::rename(f, aside);
+/// Moves [dir]'s data.json (and an unfinished save of it) out of the way without deleting it, or an earlier one
+/// set aside. False: it is still there.
+fn set_aside(dir: &Path) -> bool {
+    [TMP, FILE].iter().all(|name| {
+        let f = dir.join(name);
+        let mut n = crate::data::date::now_ms();
+        let aside = loop {
+            let a = dir.join(format!("{ASIDE}.{n}"));
+            if gone(&a) {
+                break a;
+            }
+            n += 1;
+        };
+        (gone(&f) || std::fs::rename(&f, aside).is_ok()) && gone(&f)
+    })
+}
+
+/// Nothing is there. (Not to be seen is not gone.)
+fn gone(p: &Path) -> bool {
+    p.symlink_metadata().is_err_and(|e| e.kind() == ErrorKind::NotFound)
+}
+
+/// Every log that was ever saved in [dir] is known: no copy of one that couldn't be read is kept there.
+fn all_known(dir: &Path) -> bool {
+    // (A copy that was cut off is no copy.)
+    aside_files(dir).is_ok_and(|v| v.iter().all(|p| p.to_string_lossy().ends_with(".tmp")))
+}
+
+/// Deletes what is kept in [dir] because it couldn't be read. False: some of it is still there.
+fn delete_aside(dir: &Path) -> bool {
+    aside_files(dir).is_ok_and(|v| v.iter().fold(true, |ok, p| (std::fs::remove_file(p).is_ok() || gone(p)) & ok))
+}
+
+/// Deletes data.json and an unfinished save of it. False: the logs are still there, whole.
+fn delete_logs(dir: &Path) -> bool {
+    [TMP, FILE].iter().all(|n| std::fs::remove_file(dir.join(n)).is_ok() || gone(&dir.join(n)))
 }
 
 /// When data.json is missing, puts back the newest save left as data.json.tmp, if it opens.
-fn recover_missing(f: &std::path::Path) {
+fn recover_missing(f: &Path) {
     let tmp = f.with_file_name(TMP);
     let Ok(bytes) = std::fs::read(&tmp) else { return };
     if plain_of(bytes).and_then(|p| decode(&p)).is_some() {
@@ -120,7 +149,7 @@ fn load(migrate: bool) -> Option<AppData> {
 }
 
 /// Replaces an ordinary file by its sealed copy: written out, read back and compared first.
-fn seal_in_place(key: &[u8; 32], f: &std::path::Path, plain: &[u8]) -> bool {
+fn seal_in_place(key: &[u8; 32], f: &Path, plain: &[u8]) -> bool {
     let Some(sealed) = keys::seal(key, plain) else { return false };
     let tmp = f.with_file_name(format!("{}.seal.tmp", f.file_name().and_then(|n| n.to_str()).unwrap_or("file")));
     let ok = (|| -> std::io::Result<bool> {
@@ -252,62 +281,147 @@ pub fn retry(done: impl FnOnce() + 'static) {
     );
 }
 
-/// Gives up on saved logs that can't be opened and starts empty, so a backup can be restored. With
-/// [keep] the file is set aside as data.json.unreadable instead of deleted.
-pub fn start_empty(keep: bool) {
+/// Gives up on saved logs that can't be opened and starts empty, so a backup can be restored. The file is set
+/// aside as data.json.unreadable.<time>, not deleted. False: that didn't work, and nothing has changed.
+pub fn start_empty() -> bool {
     let _w = WRITE_LOCK.lock().unwrap();
     if !unreadable() {
-        return;
+        return true;
     }
-    let f = file();
-    if keep {
-        set_aside(&f);
-    } else {
-        let _ = std::fs::remove_file(&f);
+    if !set_aside(&paths::files_dir()) {
+        return false;
     }
-    let _ = std::fs::remove_file(f.with_file_name(TMP));
     *DATA.lock().unwrap() = Some(Arc::new(AppData::new()));
     UNREADABLE.store(false, Ordering::SeqCst);
+    true
 }
 
-/// Every log and photo goes ("Forgot PIN?"): unreadable logs too.
+/// The logs in use were read, and are on the disk as they are now.
+pub fn saved() -> bool {
+    ready() && !unreadable() && !DIRTY.load(Ordering::SeqCst)
+}
+
+/// Deletes the copies of logs that couldn't be read. False: one is still there.
+pub fn delete_copies() -> bool {
+    let _w = WRITE_LOCK.lock().unwrap();
+    saved() && delete_aside(&paths::files_dir())
+}
+
+/// Every log goes ("Forgot PIN?"): unreadable logs and copies too. False: something is still there.
 pub fn forget_everything() -> bool {
-    {
-        let _w = WRITE_LOCK.lock().unwrap();
-        let f = file();
-        let _ = std::fs::remove_file(&f);
-        let _ = std::fs::remove_file(f.with_file_name(TMP));
-        for a in aside_files(&paths::files_dir()) {
-            let _ = std::fs::remove_file(a);
-        }
-        intact::forget(&paths::files_dir());
-        UNREADABLE.store(false, Ordering::SeqCst);
-        *DATA.lock().unwrap() = Some(Arc::new(AppData::new()));
-        READY.store(true, Ordering::SeqCst);
-        DIRTY.store(false, Ordering::SeqCst);
+    let _w = WRITE_LOCK.lock().unwrap();
+    let dir = paths::files_dir();
+    // As long as the logs are there nothing else goes either: with the right PIN all is as it was.
+    if !delete_logs(&dir) {
+        return false;
     }
+    // (What was on its way to the disk doesn't get there any more.)
     GENERATION.fetch_add(1, Ordering::SeqCst);
-    !file().exists() && aside_files(&paths::files_dir()).is_empty()
+    UNREADABLE.store(false, Ordering::SeqCst);
+    *DATA.lock().unwrap() = Some(Arc::new(AppData::new()));
+    READY.store(true, Ordering::SeqCst);
+    DIRTY.store(false, Ordering::SeqCst);
+    delete_aside(&dir) & intact::forget(&dir)
 }
 
-/// The copies set aside because they couldn't be read ("data.json.unreadable…").
-fn aside_files(dir: &std::path::Path) -> Vec<PathBuf> {
-    std::fs::read_dir(dir).map(|rd| rd.flatten().filter(|e| e.file_name().to_string_lossy().starts_with(ASIDE)).map(|e| e.path()).collect()).unwrap_or_default()
+/// The copies kept because they couldn't be read: "data.json.unreadable.<time>" ([start_empty], and versions
+/// before 1.0.19) and "data.json.unreadable-<date>" (intact.rs). Err: the folder can't be listed.
+fn aside_files(dir: &Path) -> std::io::Result<Vec<PathBuf>> {
+    let list = match std::fs::read_dir(dir) {
+        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(vec![]),
+        l => l?,
+    };
+    let mut v = vec![];
+    for e in list {
+        let e = e?;
+        if e.file_name().to_string_lossy().starts_with(ASIDE) {
+            v.push(e.path());
+        }
+    }
+    Ok(v)
 }
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    fn copies_set_aside_are_found() {
-        let d = std::env::temp_dir().join(format!("ridectrl-aside-{}", std::process::id()));
-        std::fs::create_dir_all(&d).unwrap();
-        for f in ["data.json", "data.json.tmp", "data.json.unreadable", "data.json.unreadable.17"] {
-            std::fs::write(d.join(f), b"x").unwrap();
+    use super::*;
+    use std::os::unix::fs::PermissionsExt;
+
+    /// A folder with [files] in it, that goes at the end. Files are refused as they are for an ordinary user, also
+    /// when the tests run as root.
+    struct Dir(PathBuf);
+    impl Dir {
+        fn new(files: &[&str]) -> Dir {
+            unsafe extern "C" {
+                fn setfsuid(uid: u32) -> i32;
+            }
+            unsafe { setfsuid(65534) };
+            static N: AtomicU64 = AtomicU64::new(0);
+            let d = std::env::temp_dir().join(format!("ridectrl-store-{}-{}", std::process::id(), N.fetch_add(1, Ordering::SeqCst)));
+            std::fs::create_dir_all(&d).unwrap();
+            for f in files {
+                std::fs::write(d.join(f), f).unwrap();
+            }
+            Dir(d)
         }
-        let mut found: Vec<_> = super::aside_files(&d).iter().map(|p| p.file_name().unwrap().to_string_lossy().into_owned()).collect();
-        found.sort();
-        assert_eq!(found, ["data.json.unreadable", "data.json.unreadable.17"]);
-        let _ = std::fs::remove_dir_all(&d);
-        assert!(super::aside_files(&d).is_empty());
+        fn mode(&self, m: u32) {
+            std::fs::set_permissions(&self.0, std::fs::Permissions::from_mode(m)).unwrap();
+        }
+        fn names(&self) -> Vec<String> {
+            let mut v: Vec<String> = std::fs::read_dir(&self.0).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).collect();
+            v.sort();
+            v
+        }
+    }
+    impl Drop for Dir {
+        fn drop(&mut self) {
+            self.mode(0o700);
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn kept_copies_of_both_kinds_mean_that_logs_are_missing() {
+        assert!(all_known(&Dir::new(&["data.json", "data.json.tmp", "lock.json.unreadable-1", "data.json.unreadable-20261225-1.tmp"]).0));
+        for kept in ["data.json.unreadable", "data.json.unreadable.17", "data.json.unreadable-20261225-1"] {
+            assert!(!all_known(&Dir::new(&["data.json", kept]).0), "{kept}");
+        }
+        // A folder that can't be listed is not one without copies; one that isn't there yet is.
+        let d = Dir::new(&["data.json"]);
+        d.mode(0o300);
+        assert!(!all_known(&d.0) && !delete_aside(&d.0));
+        assert!(all_known(&d.0.join("none")));
+    }
+
+    #[test]
+    fn set_aside_keeps_everything_or_says_that_it_couldnt() {
+        let d = Dir::new(&["data.json", "data.json.tmp", "data.json.unreadable", "data.json.unreadable.17"]);
+        d.mode(0o500);
+        assert!(!set_aside(&d.0));
+        d.mode(0o700);
+        assert_eq!(d.names().len(), 4);
+        assert!(set_aside(&d.0));
+        let n = d.names();
+        assert!(n.len() == 4 && n.iter().all(|x| x.starts_with("data.json.unreadable")), "{n:?}");
+        assert_eq!(std::fs::read(d.0.join("data.json.unreadable")).unwrap(), b"data.json.unreadable");
+        assert!(set_aside(&d.0) && d.names().len() == 4, "nothing there");
+    }
+
+    #[test]
+    fn forgetting_counts_only_when_every_copy_is_gone() {
+        let all = ["data.json", "data.json.tmp", "data.json.unreadable", "data.json.unreadable.17", "data.json.unreadable-20261225-1", "other.json"];
+        let d = Dir::new(&all);
+        d.mode(0o500);
+        assert!(!delete_logs(&d.0) && !delete_aside(&d.0));
+        d.mode(0o700);
+        assert_eq!(d.names().len(), 6, "all is as it was");
+        assert!(delete_logs(&d.0));
+        // One copy stays (a folder in its place can't be deleted like a file).
+        std::fs::remove_file(d.0.join(all[4])).unwrap();
+        std::fs::create_dir(d.0.join(all[4])).unwrap();
+        assert!(!delete_aside(&d.0));
+        assert_eq!(d.names(), [all[4], "other.json"]);
+        std::fs::remove_dir(d.0.join(all[4])).unwrap();
+        assert!(delete_logs(&d.0) && delete_aside(&d.0), "the second try finds the rest gone");
+        assert_eq!(d.names(), ["other.json"]);
     }
 }

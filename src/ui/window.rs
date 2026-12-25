@@ -241,7 +241,10 @@ fn unreadable_page(win: &Window) -> adw::NavigationPage {
     let empty = flat(t("Start empty"), move |_| {
         let w2 = w.clone();
         confirm(w.widget(), t("Start with an empty garage?"), t("Only do this if trying again doesn't help. The logs that can't be opened are kept aside on this phone, not deleted, but RideCtrl won't show them. You can then restore a backup under Backup and export."), t("Start empty"), true, move || {
-            store::start_empty(true);
+            if !store::start_empty() {
+                w2.toast(t("The logs couldn't be set aside, so nothing has changed. Is this phone's storage full?"));
+                return;
+            }
             crate::events::emit(crate::events::Event::Data);
             w2.show_main();
         });

@@ -1,4 +1,10 @@
 {
+"Delete the logs that couldn't be read": "Nicht lesbare Einträge löschen",
+"A copy of them is kept on this phone. As long as it is there, unused photos and older automatic backups aren't deleted either.": "Eine Kopie davon liegt auf diesem Telefon. Solange es sie gibt, werden auch unbenutzte Fotos und ältere automatische Sicherungen nicht gelöscht.",
+"Delete the logs that couldn't be read?": "Nicht lesbare Einträge löschen?",
+"Only do this when nothing is missing from your logs, for example after restoring a backup. Photos that only those logs name are deleted too, and older automatic backups may go again. This can't be undone.": "Tu das nur, wenn in deinen Einträgen nichts fehlt, zum Beispiel nachdem du eine Sicherung wiederhergestellt hast. Fotos, die nur in diesen Einträgen stehen, werden auch gelöscht, und ältere automatische Sicherungen können wieder verschwinden. Das kann nicht rückgängig gemacht werden.",
+"Not everything could be deleted. Try again.": "Es konnte nicht alles gelöscht werden. Versuche es noch einmal.",
+"The logs couldn't be set aside, so nothing has changed. Is this phone's storage full?": "Die Einträge konnten nicht beiseitegelegt werden, es hat sich also nichts geändert. Ist der Speicher dieses Telefons voll?",
 "\"{item}\" is taken off the checklist. Earlier checks keep it.": "„{item}“ wird von der Checkliste genommen. Frühere Checks behalten ihn.",
 "2-stroke oil": "Zweitaktöl",
 "2-stroke oil tank level": "Füllstand Zweitaktöltank",

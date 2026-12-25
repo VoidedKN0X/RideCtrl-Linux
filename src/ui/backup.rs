@@ -60,6 +60,18 @@ fn build(win: &Window, col: &gtk::Box, busy: &adw::Spinner) {
     lb.append(&nav_row(t("Back up without a password"), Some(t("A plain .zip any program can open: whoever gets the file can read your frame numbers, plates and documents.")), Some("document-save-symbolic"), move || start_backup(&w, &b, None)));
     let (w, b) = (win.clone(), busy.clone());
     lb.append(&nav_row(t("Restore from a file"), Some(t("A .zip or encrypted .ridectrl backup")), Some("document-revert-symbolic"), move || restore(&w, &b)));
+    if store::saved() && !store::complete() {
+        let w = win.clone();
+        lb.append(&nav_row(t("Delete the logs that couldn't be read"), Some(t("A copy of them is kept on this phone. As long as it is there, unused photos and older automatic backups aren't deleted either.")), Some("user-trash-symbolic"), move || {
+            let w2 = w.clone();
+            confirm(w.widget(), t("Delete the logs that couldn't be read?"), t("Only do this when nothing is missing from your logs, for example after restoring a backup. Photos that only those logs name are deleted too, and older automatic backups may go again. This can't be undone."), t("Delete"), true, move || {
+                if !store::delete_copies() {
+                    w2.toast(t("Not everything could be deleted. Try again."));
+                }
+                events::emit(Event::Data);
+            });
+        }));
+    }
     col.append(&g);
 
     // Automatic backups.
@@ -445,8 +457,9 @@ fn confirm_restore(win: &Window, busy: &adw::Spinner, rb: ReadBackup) {
                 store::replace_all(data);
                 let k = keep.clone();
                 std::thread::spawn(move || {
-                    // (Not saved: the logs on the disk still name the old photos.)
-                    if store::flush() {
+                    // (Not saved: the logs on the disk still name the old photos. The same for logs that couldn't be
+                    // read and are kept.)
+                    if store::flush() && store::complete() {
                         photos::delete_except(&k);
                     }
                 });

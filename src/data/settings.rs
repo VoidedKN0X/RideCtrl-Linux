@@ -216,9 +216,11 @@ pub fn update(f: impl FnOnce(&mut Settings)) -> Settings {
 }
 
 /// Back to the defaults ("Forgot PIN?").
-pub fn reset() {
+/// False: a copy of what they were is still there.
+pub fn reset() -> bool {
     // (Also one that couldn't be read.)
     let _ = std::fs::remove_file(path());
-    intact::forget(&paths::config_dir());
+    let all = intact::forget(&paths::config_dir());
     update(|s| *s = Settings::default());
+    all
 }

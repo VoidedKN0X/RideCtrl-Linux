@@ -1,4 +1,10 @@
 {
+"Delete the logs that couldn't be read": "Gegevens die niet gelezen konden worden wissen",
+"A copy of them is kept on this phone. As long as it is there, unused photos and older automatic backups aren't deleted either.": "Er staat een kopie van op deze telefoon. Zolang die er is, worden ongebruikte foto's en oudere automatische back-ups ook niet gewist.",
+"Delete the logs that couldn't be read?": "Gegevens die niet gelezen konden worden wissen?",
+"Only do this when nothing is missing from your logs, for example after restoring a backup. Photos that only those logs name are deleted too, and older automatic backups may go again. This can't be undone.": "Doe dit alleen als er niets ontbreekt in je gegevens, bijvoorbeeld nadat je een back-up hebt teruggezet. Foto's die alleen in die gegevens staan, worden ook gewist, en oudere automatische back-ups kunnen weer verdwijnen. Dit kan niet ongedaan worden gemaakt.",
+"Not everything could be deleted. Try again.": "Niet alles kon gewist worden. Probeer het opnieuw.",
+"The logs couldn't be set aside, so nothing has changed. Is this phone's storage full?": "De gegevens konden niet apart gezet worden, dus er is niets veranderd. Is de opslag van deze telefoon vol?",
 "\"{item}\" is taken off the checklist. Earlier checks keep it.": "\"{item}\" gaat van de controlelijst. Vorige controles houden het.",
 "2-stroke oil": "2-taktolie",
 "2-stroke oil tank level": "Peil 2-taktolietank",

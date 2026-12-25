@@ -60,8 +60,7 @@ pub async fn run() -> bool {
         return false;
     }
     test_kill("erased");
-    settings::reset();
-    if !lock::reset().await {
+    if !settings::reset() || !lock::reset().await {
         return false;
     }
     test_kill("unlocked");
@@ -72,11 +71,14 @@ pub async fn run() -> bool {
 /// Every vehicle, log and photo, the password of the automatic backup, and when the last backup and
 /// the last check for reminders were.
 fn erase() -> bool {
-    let data = crate::data::store::forget_everything();
+    // (Photos only go once the logs that name them are gone.)
+    if !crate::data::store::forget_everything() {
+        return false;
+    }
     let photos = crate::data::photos::delete_all();
     crate::data::autobackup::clear_password();
     for f in ["auto_backup.json", "reminders_last_check"] {
         let _ = std::fs::remove_file(paths::files_dir().join(f));
     }
-    data && photos
+    photos
 }
