@@ -4,6 +4,10 @@ What changed in each release of RideCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.RideCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.21 (2026-12-25)
+
+a backup says so when a photo couldn't be read and isn't in it. Until now it only said "Backup saved", and restoring that backup later could have removed the photo from RideCtrl. An automatic backup without a photo now has "incomplete" in its name, never takes the place of a complete one, and the Backup page says how many photos are missing. While no complete backup can be made, the oldest incomplete one is kept too. Seen on the phone with a made-up photo; restoring wasn't tried again.
+
 ## v1.0.20 (2026-12-25)
 
 What is saved while this phone's keyring doesn't answer is an ordinary file until the keyring answers; it is now encrypted as soon as it does, instead of at the next start. **Fixed:** the keys of the PIN page stay in place while its text changes; at large text, taps could miss. **New:** short vibrations on tabs, switches and PIN keys, and a firmer one for a wrong PIN, in the same places as on Android. They follow the phone's own feedback setting. Not tried: fingerprint, and whether the vibrations are felt.
