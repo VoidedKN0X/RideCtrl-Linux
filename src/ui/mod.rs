@@ -12,6 +12,7 @@ pub mod garage;
 pub mod home;
 pub mod labels;
 pub mod cover;
+pub mod in_front;
 pub mod lock;
 pub mod logs;
 pub mod maintenance;

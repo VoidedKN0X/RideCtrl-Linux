@@ -13,6 +13,7 @@ use crate::camera::{self, Camera};
 use crate::data::photos::{self, Rgba};
 use crate::i18n::t;
 use crate::rt;
+use crate::ui::in_front;
 use crate::ui::widgets::*;
 use crate::ui::window::Window;
 
@@ -37,11 +38,11 @@ pub fn take(win: &Window, on: impl Fn(String) + 'static) {
     // The camera runs only while the page is on screen and the window in front: not behind the app lock
     // (which isn't a page: "hidden" doesn't come), nor behind another app.
     let over = Rc::new(Cell::new(false));
-    let run: Rc<dyn Fn()> = {
-        let (cam, over, w, pic, shutter, overlay) = (cam.clone(), over.clone(), win.widget().downgrade(), pic.downgrade(), shutter.downgrade(), overlay.downgrade());
-        Rc::new(move || {
-            let (Some(w), Some(pic), Some(shutter), Some(overlay)) = (w.upgrade(), pic.upgrade(), shutter.upgrade(), overlay.upgrade()) else { return };
-            if over.get() || !pic.is_mapped() || !w.is_active() {
+    let run = {
+        let (cam, over, shutter, overlay) = (cam.clone(), over.clone(), shutter.downgrade(), overlay.downgrade());
+        move |on: bool| {
+            let (Some(shutter), Some(overlay)) = (shutter.upgrade(), overlay.upgrade()) else { return };
+            if over.get() || !on {
                 cam.replace(None);
                 return;
             }
@@ -62,14 +63,9 @@ pub fn take(win: &Window, on: impl Fn(String) + 'static) {
                     overlay.add_overlay(&msg);
                 }
             }
-        })
+        }
     };
-    let r = run.clone();
-    pic.connect_map(move |_| r());
-    let r = run.clone();
-    pic.connect_unmap(move |_| r());
-    let r = run.clone();
-    let active = RefCell::new(Some(win.widget().connect_is_active_notify(move |_| r())));
+    in_front::watch(&pic, run);
     let on = Rc::new(on);
     {
         let (cam, w, over) = (cam.clone(), win.clone(), over.clone());
@@ -96,13 +92,9 @@ pub fn take(win: &Window, on: impl Fn(String) + 'static) {
         });
     }
     // The camera stops when the page goes.
-    let w = win.widget().downgrade();
     page.connect_hidden(move |_| {
         over.set(true);
         cam.replace(None);
-        if let (Some(w), Some(id)) = (w.upgrade(), active.borrow_mut().take()) {
-            w.disconnect(id);
-        }
     });
     win.push(&page);
 }
