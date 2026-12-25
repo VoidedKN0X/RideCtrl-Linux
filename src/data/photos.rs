@@ -49,7 +49,11 @@ pub fn write(name: &str, bytes: &[u8]) -> bool {
         return false;
     }
     let _g = LOCK.lock().unwrap();
-    let out = keys::get(true).and_then(|k| keys::seal(&k, bytes)).unwrap_or_else(|| bytes.to_vec());
+    let out = keys::get(true).and_then(|k| keys::seal(&k, bytes)).unwrap_or_else(|| {
+        // (Encrypted as soon as the keyring answers.)
+        keys::later(crate::data::store::seal_now);
+        bytes.to_vec()
+    });
     let ok = paths::write_atomic(&file(name), &out).is_ok();
     evict(name);
     ok

@@ -219,7 +219,9 @@ pub fn update(f: impl FnOnce(&mut Settings)) -> Settings {
 /// False: a copy of what they were is still there.
 pub fn reset() -> bool {
     // (Also one that couldn't be read.)
-    let _ = std::fs::remove_file(path());
+    if std::fs::remove_file(path()).is_err() && path().symlink_metadata().is_ok() {
+        return false;
+    }
     let all = intact::forget(&paths::config_dir());
     update(|s| *s = Settings::default());
     all

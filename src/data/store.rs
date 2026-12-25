@@ -135,17 +135,48 @@ fn load(migrate: bool) -> Option<AppData> {
         intact::State::Untouchable => return None,
         intact::State::Damaged => {
             if migrate && let Ok(j) = serde_json::to_vec(&data) {
-                let _ = intact::write(&f, &keys::get(true).and_then(|k| keys::seal(&k, &j)).unwrap_or(j));
+                let _ = write_logs(&f, j);
             }
             return Some(data);
         }
         _ => {}
     }
-    if migrate && !sealed
-        && let Some(key) = keys::get(true) {
-            seal_in_place(&key, &f, &plain);
+    if migrate && !sealed {
+        match keys::get(true) {
+            Some(key) => _ = seal_in_place(&key, &f, &plain),
+            None => keys::later(seal_now),
         }
+    }
     Some(data)
+}
+
+/// Writes [plain] encrypted; without a key as an ordinary file, encrypted as soon as the keyring answers.
+fn write_logs(f: &Path, plain: Vec<u8>) -> bool {
+    let key = keys::get(true);
+    if key.is_none() {
+        keys::later(seal_now);
+    }
+    // (Not to be read is not the same as not there.)
+    let Ok(now) = intact::bytes(f) else { return false };
+    keys::for_disk(key, now.as_deref(), plain).is_some_and(|b| intact::write(f, &b).is_ok())
+}
+
+/// Encrypts the logs and photos that are still ordinary files (the keyring answers again).
+pub fn seal_now() {
+    let Some(key) = keys::get(true) else { return };
+    {
+        let _w = WRITE_LOCK.lock().unwrap();
+        let f = file();
+        if let Ok(Some(b)) = intact::bytes(&f)
+            && !keys::is_sealed(&b) {
+                seal_in_place(&key, &f, &b);
+            }
+    }
+    // (What couldn't be written meanwhile.)
+    if DIRTY.load(Ordering::SeqCst) {
+        persist();
+    }
+    crate::data::photos::seal_all();
 }
 
 /// Replaces an ordinary file by its sealed copy: written out, read back and compared first.
@@ -221,9 +252,7 @@ fn persist() {
     // (In this order: a change made from here on is either in what is read now, or counts as unsaved again.)
     DIRTY.store(false, Ordering::SeqCst);
     let Ok(plain) = serde_json::to_vec(&*data()) else { return };
-    // Encrypted when there's a data key; the ordinary file otherwise.
-    let bytes = keys::get(true).and_then(|k| keys::seal(&k, &plain)).unwrap_or(plain);
-    if intact::write(&file(), &bytes).is_err() {
+    if !write_logs(&file(), plain) {
         // Only in memory: tried again at the next change and before quitting, and you are told.
         DIRTY.store(true, Ordering::SeqCst);
         crate::events::send(crate::events::Event::NotSaved);

@@ -140,6 +140,7 @@ fn main() -> glib::ExitCode {
     });
     app.connect_shutdown(|_| {
         data::store::flush();
+        data::keys::last_try(data::store::seal_now);
     });
     let args: Vec<String> = std::env::args().collect();
     app.run_with_args(&args)
