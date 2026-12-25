@@ -1,4 +1,6 @@
 {
+"{n} photo couldn't be read and isn't in it. Keep an older backup that still has it.": "{n} photo n'a pas pu être lue et n'y figure pas. Gardez une sauvegarde plus ancienne qui la contient encore.",
+"{n} photos couldn't be read and aren't in it. Keep an older backup that still has them.": "{n} photos n'ont pas pu être lues et n'y figurent pas. Gardez une sauvegarde plus ancienne qui les contient encore.",
 "Delete the logs that couldn't be read": "Supprimer les données illisibles",
 "A copy of them is kept on this phone. As long as it is there, unused photos and older automatic backups aren't deleted either.": "Une copie est gardée sur ce téléphone. Tant qu'elle est là, les photos inutilisées et les anciennes sauvegardes automatiques ne sont pas supprimées non plus.",
 "Delete the logs that couldn't be read?": "Supprimer les données illisibles ?",

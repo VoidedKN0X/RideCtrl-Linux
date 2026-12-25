@@ -83,6 +83,9 @@ fn build(win: &Window, col: &gtk::Box, busy: &adw::Spinner) {
             Some(ms) => f("Last automatic backup: {date}", &[("date", &fmt.date_time(ms))]),
             None => t("No automatic backup made yet.").to_string(),
         });
+        if st.missing_photos > 0 {
+            footer.push(missing_photos(st.missing_photos));
+        }
         if let Some(p) = st.problem {
             footer.push(
                 match p {
@@ -324,6 +327,10 @@ fn every_label(e: AutoBackupEvery) -> &'static str {
     }
 }
 
+fn missing_photos(n: usize) -> String {
+    plural(n as i64, "{n} photo couldn't be read and isn't in it. Keep an older backup that still has it.", "{n} photos couldn't be read and aren't in it. Keep an older backup that still has them.", &[])
+}
+
 fn start_backup(win: &Window, busy: &adw::Spinner, password: Option<String>) {
     if busy.is_visible() {
         return;
@@ -339,14 +346,19 @@ fn start_backup(win: &Window, busy: &adw::Spinner, password: Option<String>) {
         let (w2, b2) = (w.clone(), b.clone());
         rt::spawn(
             move || {
-                let bytes = backup::build(&data, &s, pw.as_deref()).ok()?;
+                let (bytes, missing) = backup::build(&data, &s, pw.as_deref()).ok()?;
                 let tmp = path.with_extension("part");
                 std::fs::write(&tmp, &bytes).ok()?;
-                std::fs::rename(&tmp, &path).ok()
+                std::fs::rename(&tmp, &path).ok()?;
+                Some(missing)
             },
             move |ok| {
                 set_busy(&b2, false);
-                w2.toast(if ok.is_some() { t("Backup saved") } else { t("Couldn't save the file") });
+                match ok {
+                    Some(0) => w2.toast(t("Backup saved")),
+                    Some(n) => w2.toast(&format!("{}. {}", t("Backup saved"), missing_photos(n))),
+                    None => w2.toast(t("Couldn't save the file")),
+                }
             },
         );
     });

@@ -147,7 +147,9 @@ pub fn is_encrypted(bytes: &[u8]) -> bool {
 
 /// Makes a backup of [data] (photos read and decrypted from storage). With a password, the
 /// encrypted kind.
-pub fn build(data: &AppData, settings: &Settings, password: Option<&str>) -> Result<Vec<u8>, BackupError> {
+///
+/// Also says how many photos couldn't be read and so aren't in it: restoring it would lose them.
+pub fn build(data: &AppData, settings: &Settings, password: Option<&str>) -> Result<(Vec<u8>, usize), BackupError> {
     let manifest = Manifest {
         app: "RideCtrl".into(),
         format: FORMAT,
@@ -162,16 +164,17 @@ pub fn build(data: &AppData, settings: &Settings, password: Option<&str>) -> Res
     };
     let mut z = zip::Writer::new();
     z.add("ridectrl.json", &serde_json::to_vec(&manifest).map_err(|_| BackupError::WriteFailed)?, true);
+    let mut missing = 0;
     for name in data.photo_names() {
-        if photos::safe_name(&name)
-            && let Some(bytes) = photos::read(&name) {
-                z.add(&format!("photos/{name}"), &bytes, false);
-            }
+        match photos::read(&name).filter(|_| photos::safe_name(&name)) {
+            Some(bytes) => z.add(&format!("photos/{name}"), &bytes, false),
+            None => missing += 1,
+        }
     }
     let zipped = z.finish();
     match password {
-        None => Ok(zipped),
-        Some(pw) => encrypt(&zipped, pw).ok_or(BackupError::WriteFailed),
+        None => Ok((zipped, missing)),
+        Some(pw) => encrypt(&zipped, pw).map(|b| (b, missing)).ok_or(BackupError::WriteFailed),
     }
 }
 
@@ -479,14 +482,14 @@ mod tests {
         let d = got.manifest.data;
         assert!(d.vehicles[1].is_electric() && !d.vehicles[0].is_electric());
         assert_eq!(d.fuel.iter().map(|e| e.at_home).collect::<Vec<_>>(), [None, None, Some(true), Some(false), Some(true), None]);
-        let again = read(&build(&d, &Settings::default(), None).unwrap(), None).unwrap();
+        let again = read(&build(&d, &Settings::default(), None).unwrap().0, None).unwrap();
         assert_eq!(again.manifest.data, d);
         assert_eq!(csv(&d, CsvLog::Fuel, "EUR"), include_str!("../../tests/data/android-0.15.0.csv"));
         if let Ok(dir) = std::env::var("RIDE_INTEROP") {
             let dir = std::path::PathBuf::from(dir);
             assert_eq!(read(&std::fs::read(dir.join("android.ridectrl")).unwrap(), Some("password1")).unwrap().manifest.data, d);
-            std::fs::write(dir.join("linux.zip"), build(&d, &Settings::default(), None).unwrap()).unwrap();
-            std::fs::write(dir.join("linux.ridectrl"), build(&d, &Settings::default(), Some("password1")).unwrap()).unwrap();
+            std::fs::write(dir.join("linux.zip"), build(&d, &Settings::default(), None).unwrap().0).unwrap();
+            std::fs::write(dir.join("linux.ridectrl"), build(&d, &Settings::default(), Some("password1")).unwrap().0).unwrap();
             std::fs::write(dir.join("linux.csv"), csv(&d, CsvLog::Fuel, "EUR")).unwrap();
         }
     }

@@ -1,4 +1,6 @@
 {
+"{n} photo couldn't be read and isn't in it. Keep an older backup that still has it.": "{n} foto kon niet gelezen worden en zit er niet in. Bewaar een oudere back-up die ze nog heeft.",
+"{n} photos couldn't be read and aren't in it. Keep an older backup that still has them.": "{n} foto's konden niet gelezen worden en zitten er niet in. Bewaar een oudere back-up die ze nog heeft.",
 "Delete the logs that couldn't be read": "Gegevens die niet gelezen konden worden wissen",
 "A copy of them is kept on this phone. As long as it is there, unused photos and older automatic backups aren't deleted either.": "Er staat een kopie van op deze telefoon. Zolang die er is, worden ongebruikte foto's en oudere automatische back-ups ook niet gewist.",
 "Delete the logs that couldn't be read?": "Gegevens die niet gelezen konden worden wissen?",

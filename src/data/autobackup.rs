@@ -17,6 +17,8 @@ use crate::data::{backup, date, keys, paths, settings, store};
 
 /// Our own file names: "RideCtrl-auto-2026-11-21-0330.zip" or ".ridectrl". Only these are removed.
 pub const PREFIX: &str = "RideCtrl-auto-";
+/// In the name of one that lacks photos that couldn't be read, so it's never taken for a whole one.
+const INCOMPLETE: &str = "-incomplete";
 pub const PART: &str = ".part";
 const PASSWORD_FILE: &str = "backup.pw";
 /// The nightly check starts at 03:00.
@@ -39,6 +41,8 @@ pub struct Status {
     pub last_ok: Option<i64>,
     pub last_try: Option<i64>,
     pub problem: Option<Problem>,
+    /// Photos that couldn't be read for the last one, so they aren't in it.
+    pub missing_photos: usize,
 }
 
 static RUNNING: Mutex<()> = Mutex::new(());
@@ -65,6 +69,7 @@ pub fn is_backup_name(name: &str) -> bool {
     if ext != "zip" && ext != "ridectrl" {
         return false;
     }
+    let stamp = stamp.strip_suffix(INCOMPLETE).unwrap_or(stamp);
     let b = stamp.as_bytes();
     b.len() == 15
         && b.iter().enumerate().all(|(i, c)| if [4, 7, 10].contains(&i) { *c == b'-' } else { c.is_ascii_digit() })
@@ -75,10 +80,10 @@ pub fn is_stale_part(name: &str) -> bool {
     name.strip_suffix(PART).is_some_and(is_backup_name)
 }
 
-/// "RideCtrl-auto-2026-11-21-0330" for now.
-fn stamp_name(encrypted: bool) -> String {
+/// "RideCtrl-auto-2026-11-21-0330" for now, with "-incomplete" after it when something is missing in it.
+fn stamp_name(encrypted: bool, complete: bool) -> String {
     let (d, h, m) = date::local_parts(date::now_ms());
-    format!("{PREFIX}{}-{h:02}{m:02}.{}", d.iso(), if encrypted { "ridectrl" } else { "zip" })
+    format!("{PREFIX}{}-{h:02}{m:02}{}.{}", d.iso(), if complete { "" } else { INCOMPLETE }, if encrypted { "ridectrl" } else { "zip" })
 }
 
 // ---------- password ----------
@@ -148,8 +153,12 @@ pub fn run_if_due(force: bool) -> Option<Problem> {
     if !force && !due() {
         return None;
     }
-    let problem = write();
+    let written = write();
+    let problem = written.err();
     let mut st = status();
+    if let Ok(n) = written {
+        st.missing_photos = n;
+    }
     st.last_try = Some(date::now_ms());
     if problem.is_none() {
         st.last_ok = Some(date::now_ms());
@@ -161,25 +170,26 @@ pub fn run_if_due(force: bool) -> Option<Problem> {
     problem
 }
 
-fn write() -> Option<Problem> {
+/// Writes one; how many photos aren't in it.
+fn write() -> Result<usize, Problem> {
     let s = settings::load();
-    let Some(folder) = s.auto_backup_folder.clone() else { return Some(Problem::NoFolder) };
+    let Some(folder) = s.auto_backup_folder.clone() else { return Err(Problem::NoFolder) };
     let folder = PathBuf::from(folder);
     // Never back up an empty store in place of logs that couldn't be opened.
-    let Some(data) = store::read_saved() else { return Some(Problem::LogsUnreadable) };
+    let Some(data) = store::read_saved() else { return Err(Problem::LogsUnreadable) };
     let password = if has_password() {
         match read_password() {
             Some(p) => Some(p),
-            None => return Some(Problem::NoPassword),
+            None => return Err(Problem::NoPassword),
         }
     } else {
         None
     };
     if !folder.is_dir() {
-        return Some(Problem::FolderGone);
+        return Err(Problem::FolderGone);
     }
-    let name = stamp_name(password.is_some());
-    let Ok(bytes) = backup::build(&data, &s, password.as_deref()) else { return Some(Problem::WriteFailed) };
+    let Ok((bytes, missing)) = backup::build(&data, &s, password.as_deref()) else { return Err(Problem::WriteFailed) };
+    let name = stamp_name(password.is_some(), missing == 0);
     let part = folder.join(format!("{name}{PART}"));
     let ok = (|| -> std::io::Result<()> {
         use std::io::Write;
@@ -191,31 +201,37 @@ fn write() -> Option<Problem> {
     if ok.is_err() {
         // A half-written file is no backup: it goes, so it can't be mistaken for one.
         let _ = std::fs::remove_file(&part);
-        return Some(Problem::WriteFailed);
+        return Err(Problem::WriteFailed);
     }
-    // (With a part of the logs lost, an older backup may be the only one that still has it.)
-    if crate::data::store::complete() {
-        prune(&folder, s.auto_backup_keep.max(1) as usize);
-    }
-    None
+    // (With a part of the logs or a photo lost, an older backup may be the only one that still has it: then
+    // only older incomplete ones go.)
+    prune(&folder, s.auto_backup_keep.max(1) as usize, missing == 0 && crate::data::store::complete());
+    Ok(missing)
 }
 
-/// Removes RideCtrl's own older automatic backups beyond the newest [keep]. Nothing else is touched.
-fn prune(folder: &Path, keep: usize) {
+/// Removes RideCtrl's own older automatic backups beyond the newest [keep]: incomplete ones, and with [whole]
+/// also the others. Each kind is counted by itself, so an incomplete one never costs a whole one. Nothing else
+/// is touched.
+fn prune(folder: &Path, keep: usize, whole: bool) {
     let Ok(rd) = std::fs::read_dir(folder) else { return };
-    let mut ours = vec![];
+    let (mut ours, mut incomplete) = (vec![], vec![]);
     for e in rd.flatten() {
         let n = e.file_name().to_string_lossy().to_string();
         if is_backup_name(&n) {
-            ours.push(n);
+            if n.contains(INCOMPLETE) { incomplete.push(n) } else { ours.push(n) }
         } else if is_stale_part(&n) {
             let _ = std::fs::remove_file(e.path());
         }
     }
-    // The names sort by date and time.
-    ours.sort_by(|a, b| b.cmp(a));
-    for n in ours.into_iter().skip(keep) {
-        let _ = std::fs::remove_file(folder.join(n));
+    if !whole {
+        ours.clear();
+    }
+    for mut list in [ours, incomplete] {
+        // The names sort by date and time.
+        list.sort_by(|a, b| b.cmp(a));
+        for n in list.into_iter().skip(keep) {
+            let _ = std::fs::remove_file(folder.join(n));
+        }
     }
 }
 
@@ -252,6 +268,21 @@ mod tests {
         assert_eq!(r.manifest.data.vehicles[0].name, "Test");
         // Not due again right after.
         assert!(!due());
+        assert_eq!(status().missing_photos, 0);
+        // A photo that can't be read: said, in the name too, and no whole backup goes for it, also not of the same minute.
+        let whole = || std::fs::read_dir(&folder).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().to_string()).filter(|n| is_backup_name(n) && !n.contains(INCOMPLETE)).collect::<std::collections::BTreeSet<_>>();
+        let part = || std::fs::read_dir(&folder).unwrap().filter(|e| e.as_ref().unwrap().file_name().to_string_lossy().contains(INCOMPLETE)).count();
+        for n in ["2020-01-04-0300", "2020-01-05-0300", "2020-01-06-0300-incomplete", "2020-01-07-0300-incomplete"] {
+            std::fs::write(folder.join(format!("{PREFIX}{n}.zip")), b"x").unwrap();
+        }
+        let before = whole();
+        std::fs::write(base.join("data.json"), br#"{"vehicles":[{"id":"v","name":"Test","photo":"0123456789abcdef.jpg"}]}"#).unwrap();
+        let d = store::read_saved().unwrap();
+        assert_eq!(d.photo_names().len(), 1);
+        assert_eq!(run_if_due(true), None);
+        assert_eq!(status().missing_photos, 1);
+        assert_eq!(whole(), before);
+        assert_eq!(part(), 2);
         let _ = std::fs::remove_dir_all(&base);
     }
 
@@ -259,6 +290,8 @@ mod tests {
     fn names() {
         assert!(is_backup_name("RideCtrl-auto-2026-11-21-0330.zip"));
         assert!(is_backup_name("RideCtrl-auto-2026-11-21-0330.ridectrl"));
+        assert!(is_backup_name("RideCtrl-auto-2026-11-21-0330-incomplete.zip"));
+        assert!(!is_backup_name("RideCtrl-auto-2026-11-21-0330-other.zip"));
         assert!(!is_backup_name("RideCtrl-auto-2026-11-21.zip"));
         assert!(!is_backup_name("RideCtrl-2026-11-21.zip"));
         assert!(is_stale_part("RideCtrl-auto-2026-11-21-0330.zip.part"));
