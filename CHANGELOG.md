@@ -4,6 +4,10 @@ What changed in each release of RideCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.RideCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.19 (2026-12-25)
+
+Logs that couldn't be read and were set aside no longer cost you their photos. In 1.0.18, photos that only such logs name were deleted at the next start; that was seen on the phone. This version keeps those photos, and older automatic backups, as long as the set-aside logs are there. New under Backup and export: delete those logs once nothing is missing. A damaged file no longer makes RideCtrl start over without a word: what can still be read stays, the damaged file is kept as a copy, and you are told once. When a change can't be saved, for example because the phone's storage is full, RideCtrl says so and saves it later. "Start empty" goes on only when the old logs are really set aside, and "Forgot PIN?" counts only when every copy is gone; these two were tested automatically, not on a phone. **Security:** when the app lock's own file is damaged or gone, RideCtrl stays locked with your PIN, or waits for the phone's keyring.
+
 ## v1.0.18 (2026-12-25)
 
 Privacy: when you took a photo in RideCtrl and left the app with that page open, the camera stayed on, behind the app lock and while another app was in front. Nothing was saved or shown. The camera now stops as soon as the page is no longer in front of you.
