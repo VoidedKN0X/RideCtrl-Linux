@@ -166,7 +166,8 @@ pub fn build(data: &AppData, settings: &Settings, password: Option<&str>) -> Res
     z.add("ridectrl.json", &serde_json::to_vec(&manifest).map_err(|_| BackupError::WriteFailed)?, true);
     let mut missing = 0;
     for name in data.photo_names() {
-        match photos::read(&name).filter(|_| photos::safe_name(&name)) {
+        let bytes = if photos::safe_name(&name) { photos::read(&name) } else { None };
+        match bytes {
             Some(bytes) => z.add(&format!("photos/{name}"), &bytes, false),
             None => missing += 1,
         }

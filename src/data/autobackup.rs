@@ -204,14 +204,15 @@ fn write() -> Result<usize, Problem> {
         return Err(Problem::WriteFailed);
     }
     // (With a part of the logs or a photo lost, an older backup may be the only one that still has it: then
-    // only older incomplete ones go.)
+    // only older incomplete ones go, and never the oldest of them.)
     prune(&folder, s.auto_backup_keep.max(1) as usize, missing == 0 && crate::data::store::complete());
     Ok(missing)
 }
 
 /// Removes RideCtrl's own older automatic backups beyond the newest [keep]: incomplete ones, and with [whole]
-/// also the others. Each kind is counted by itself, so an incomplete one never costs a whole one. Nothing else
-/// is touched.
+/// also the others. Each kind is counted by itself, so an incomplete one never costs a whole one. Without
+/// [whole] the oldest incomplete one stays too: when there never was a whole one, it has the most in it.
+/// Nothing else is touched.
 fn prune(folder: &Path, keep: usize, whole: bool) {
     let Ok(rd) = std::fs::read_dir(folder) else { return };
     let (mut ours, mut incomplete) = (vec![], vec![]);
@@ -225,6 +226,8 @@ fn prune(folder: &Path, keep: usize, whole: bool) {
     }
     if !whole {
         ours.clear();
+        incomplete.sort();
+        incomplete = incomplete.split_off(incomplete.len().min(1));
     }
     for mut list in [ours, incomplete] {
         // The names sort by date and time.
@@ -282,7 +285,18 @@ mod tests {
         assert_eq!(run_if_due(true), None);
         assert_eq!(status().missing_photos, 1);
         assert_eq!(whole(), before);
-        assert_eq!(part(), 2);
+        // The newest two and the oldest.
+        assert_eq!(part(), 3);
+        assert!(folder.join("RideCtrl-auto-2020-01-06-0300-incomplete.zip").exists());
+        std::fs::write(folder.join("RideCtrl-auto-2020-01-08-0300-incomplete.zip"), b"x").unwrap();
+        prune(&folder, 2, false);
+        assert_eq!(part(), 3);
+        assert!(folder.join("RideCtrl-auto-2020-01-06-0300-incomplete.zip").exists() && !folder.join("RideCtrl-auto-2020-01-07-0300-incomplete.zip").exists());
+        assert_eq!(whole(), before);
+        // Once there is a whole one, each kind has its usual number.
+        prune(&folder, 2, true);
+        assert_eq!((whole().len(), part()), (2, 2));
+        assert!(!folder.join("RideCtrl-auto-2020-01-06-0300-incomplete.zip").exists());
         let _ = std::fs::remove_dir_all(&base);
     }
 
