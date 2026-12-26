@@ -4,6 +4,24 @@ What changed in each release of RideCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.RideCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.22 (2026-12-26)
+
+Turning on "Unlock with fingerprint" asks for your PIN first now, so that nobody else can add a finger as a way in. When a fingerprint is added to or removed from your phone, fingerprint unlock turns off, and the lock page says so.
+
+After this update, RideCtrl asks for your PIN once if you unlock with a fingerprint.
+
+The fingerprint reader is given back when you leave RideCtrl, and the question comes back by itself when you return. A reader that another app is using is tried once more, without a red message.
+
+The page that asks for your PIN in Settings has a back button now. Leaving it while the PIN is being checked turns nothing on or off afterwards, and when the lock comes on during that check, it stays on.
+
+A setting, a backup or a CSV file that can't be saved is said now.
+
+Taking a photo: leaving the camera page while the photo was being stored also closed the page behind it.
+
+In large text, messages and the buttons in questions show their whole text.
+
+Tried on a Fairphone 6 with made-up vehicles and a stand-in fingerprint reader. The lock coming on in the middle of a PIN check and files that can't be saved were tried on a PC with the phone's system. Not tried: a real finger, and the camera page (checked by reading the code).
+
 ## v1.0.21 (2026-12-25)
 
 a backup says so when a photo couldn't be read and isn't in it. Until now it only said "Backup saved", and restoring that backup later could have removed the photo from RideCtrl. An automatic backup without a photo now has "incomplete" in its name, never takes the place of a complete one, and the Backup page says how many photos are missing. While no complete backup can be made, the oldest incomplete one is kept too. Seen on the phone with a made-up photo; restoring wasn't tried again.
