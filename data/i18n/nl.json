@@ -702,5 +702,7 @@
 "Something saved couldn't be read": "Iets dat was opgeslagen kon niet gelezen worden",
 "What couldn't be read was not deleted.": "Wat niet gelezen kon worden, is niet verwijderd.",
 "Settings: some are back to what they were at the start. Check them.": "Instellingen: sommige staan weer zoals in het begin. Kijk ze na.",
-"Logs: some vehicles, trips, fuel or maintenance may be missing. If you have a backup from before, you can restore it.": "Logboeken: er kunnen voertuigen, ritten, tankbeurten of onderhoud ontbreken. Heb je een back-up van ervoor, dan kun je die terugzetten."
+"Logs: some vehicles, trips, fuel or maintenance may be missing. If you have a backup from before, you can restore it.": "Logboeken: er kunnen voertuigen, ritten, tankbeurten of onderhoud ontbreken. Heb je een back-up van ervoor, dan kun je die terugzetten.",
+"Touch the fingerprint sensor": "Raak de vingerafdruksensor aan",
+"A fingerprint was added or removed. Unlock with your PIN, then turn fingerprint unlock on again.": "Er is een vingerafdruk toegevoegd of verwijderd. Ontgrendel met je pincode en zet ontgrendelen met vingerafdruk daarna opnieuw aan."
 }

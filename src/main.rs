@@ -28,6 +28,7 @@ mod intact;
 mod ntfyctrl;
 mod pdf;
 mod rt;
+mod saved;
 mod theme;
 mod ui;
 

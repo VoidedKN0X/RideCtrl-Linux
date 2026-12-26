@@ -189,7 +189,7 @@ fn sanitise(mut s: Settings) -> Settings {
 fn read_file() -> Settings {
     let (s, state) = intact::load_checked::<Settings>(&path());
     if state == State::Damaged {
-        let _ = intact::write(&path(), &serde_json::to_vec_pretty(&s).unwrap_or_default());
+        crate::saved::json(&s, |b| intact::write(&path(), b));
     }
     s
 }
@@ -211,7 +211,7 @@ pub fn update(f: impl FnOnce(&mut Settings)) -> Settings {
     f(&mut s);
     let s = sanitise(s);
     *CACHE.lock().unwrap() = Some(s.clone());
-    let _ = intact::write(&path(), &serde_json::to_vec_pretty(&s).unwrap_or_default());
+    crate::saved::json(&s, |b| intact::write(&path(), b));
     s
 }
 

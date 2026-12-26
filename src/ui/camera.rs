@@ -73,21 +73,24 @@ pub fn take(win: &Window, on: impl Fn(String) + 'static) {
     pic.add_weak_ref_notify_local(|| eprintln!("TEST camera page: freed"));
     let on = Rc::new(on);
     {
-        let (cam, w, over) = (cam.clone(), win.clone(), over.clone());
+        let (cam, w, over, page) = (cam.clone(), win.clone(), over.clone(), page.downgrade());
         shutter.connect_clicked(move |b| {
             let Some(frame) = cam.borrow().as_ref().and_then(|c| c.latest.lock().ok().and_then(|l| l.clone())) else { return };
             b.set_sensitive(false);
             // The preview stops; the picture is stored.
             over.set(true);
             cam.replace(None);
-            let (w2, on) = (w.clone(), on.clone());
+            let (w2, on, page) = (w.clone(), on.clone(), page.clone());
             rt::spawn(
                 move || {
                     let img = Rgba { w: frame.w, h: frame.h, px: frame.px.clone() };
                     photos::import_rgba(img)
                 },
                 move |name| {
-                    w2.pop();
+                    // (Not when it was left meanwhile: that would close the page behind it.)
+                    if page.upgrade().is_some_and(|p| w2.nav().visible_page().as_ref() == Some(&p)) {
+                        w2.pop();
+                    }
                     match name {
                         Some(n) => on(n),
                         None => w2.toast(t("Couldn't save the photo")),

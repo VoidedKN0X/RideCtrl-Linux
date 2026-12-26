@@ -8,7 +8,7 @@ use adw::prelude::*;
 
 use crate::data::settings::{self, DistanceUnit, TempUnit, VolumeUnit, LOCK_TIMEOUTS};
 use crate::data::units::{currency_name, currency_symbol, Fmt, CURRENCIES};
-use crate::data::{lock, store};
+use crate::data::{fprint, lock, store};
 use crate::events::{self, Event};
 use crate::i18n::{f, plural, t};
 use crate::rt;
@@ -96,13 +96,19 @@ fn build(win: &Window, col: &gtk::Box) {
     // Privacy and security: the shared Ctrl series app lock.
     let g = group(Some(t("Privacy and security")), Some(t("RideCtrl works fully offline: it has no internet permission, analytics or tracking. Everything stays on this phone. The app lock keeps RideCtrl closed to anyone without your PIN.")));
     let w = win.clone();
-    g.add(&switch_row(t("App lock"), Some(t("Ask for an app PIN (and optionally your fingerprint) when opening RideCtrl, so nobody else can see or change your vehicles and logs")), Some("system-lock-screen-symbolic"), lock::enabled(), move |on| {
+    let sw = switch_row(t("App lock"), Some(t("Ask for an app PIN (and optionally your fingerprint) when opening RideCtrl, so nobody else can see or change your vehicles and logs")), Some("system-lock-screen-symbolic"), lock::enabled(), move |on| {
+        if on == lock::enabled() {
+            return;
+        }
         if on {
             crate::ui::lock::enable(&w);
         } else {
             crate::ui::lock::disable(&w);
         }
-    }));
+    });
+    // Back on Settings without finishing the PIN page: the switch shows the real state.
+    sw.connect_map(|r| r.set_active(lock::enabled()));
+    g.add(&sw);
     if lock::enabled() {
         let w = win.clone();
         g.add(&nav_row(t("Change app PIN"), Some(&f("At least {n} digits, separate from your phone's PIN", &[("n", &lock::PIN_MIN)])), Some("dialog-password-symbolic"), move || crate::ui::lock::change(&w)));
@@ -110,26 +116,44 @@ fn build(win: &Window, col: &gtk::Box) {
         let fp = switch_row(t("Unlock with fingerprint"), Some(t("Only strong biometrics such as your fingerprint, checked by the phone's secure hardware. The PIN is still needed after a restart and every 72 hours.")), Some("auth-fingerprint-symbolic"), fp_on, {
             let w = win.clone();
             move |on| {
-                let w = w.clone();
-                rt::spawn_local(async move {
-                    if !on {
-                        rt::run(lock::disable_fingerprint()).await;
+                if on == lock::fingerprint_enabled() {
+                    return;
+                }
+                if !on {
+                    rt::spawn_local(async { rt::run(lock::disable_fingerprint()).await });
+                    return;
+                }
+                let w2 = w.clone();
+                crate::ui::lock::before_fingerprint(&w, std::rc::Rc::new(move |at| {
+                    if lock::locks() != at {
                         return;
                     }
                     // Confirm your fingerprint once before it can unlock.
-                    let ok = lock::verify_fingerprint().await && rt::run(lock::enable_fingerprint()).await;
-                    if !ok {
-                        w.toast(t("Couldn't set up fingerprint unlock"));
+                    let w = w2.clone();
+                    w.toast(t("Touch the fingerprint sensor"));
+                    rt::spawn_local(async move {
+                        let front = w.widget().clone();
+                        let matched = fprint::ask(None, || lock::locks() == at && front.is_active()).await == fprint::Answer::Match;
+                        let fingers = if matched { fprint::fingers().await } else { None };
+                        let ok = lock::locks() == at && rt::run(lock::enable_fingerprint(fingers)).await;
+                        if lock::locks() != at {
+                            return;
+                        }
+                        if !ok {
+                            w.toast(t("Couldn't set up fingerprint unlock"));
+                        }
                         events::emit(Event::Settings);
-                    }
-                });
+                    });
+                }));
             }
         });
+        // Left without the PIN: the switch shows the real state again.
+        fp.connect_map(|r| r.set_active(lock::fingerprint_enabled()));
         if !fp_on {
             let fp2 = fp.clone();
             fp.set_sensitive(false);
             rt::spawn_local(async move {
-                let have = lock::fingerprint_available().await;
+                let have = fprint::available().await;
                 fp2.set_sensitive(have);
                 if !have {
                     fp2.set_subtitle(t("Set up a fingerprint on this phone first"));

@@ -169,7 +169,7 @@ fn build(win: &Window, col: &gtk::Box, busy: &adw::Spinner) {
             let w2 = w.clone();
             save_file(&w, &format!("RideCtrl-{name}-{}.csv", date::today().iso()), "text/csv", move |path| {
                 let text = backup::csv(&store::data(), log, &settings::load().currency);
-                let ok = std::fs::write(&path, text.as_bytes()).is_ok();
+                let ok = crate::data::save_as::write(&path, text.as_bytes()).is_ok();
                 w2.toast(if ok { t("CSV saved") } else { t("Couldn't save the file") });
             });
         }));

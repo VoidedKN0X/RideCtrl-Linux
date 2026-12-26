@@ -702,5 +702,7 @@
 "Something saved couldn't be read": "Quelque chose d'enregistré n'a pas pu être lu",
 "What couldn't be read was not deleted.": "Ce qui n'a pas pu être lu n'a pas été supprimé.",
 "Settings: some are back to what they were at the start. Check them.": "Réglages : certains sont revenus à leur état initial. Vérifiez-les.",
-"Logs: some vehicles, trips, fuel or maintenance may be missing. If you have a backup from before, you can restore it.": "Données : des véhicules, trajets, pleins ou entretiens peuvent manquer. Si vous avez une sauvegarde antérieure, vous pouvez la restaurer."
+"Logs: some vehicles, trips, fuel or maintenance may be missing. If you have a backup from before, you can restore it.": "Données : des véhicules, trajets, pleins ou entretiens peuvent manquer. Si vous avez une sauvegarde antérieure, vous pouvez la restaurer.",
+"Touch the fingerprint sensor": "Touchez le capteur d'empreintes",
+"A fingerprint was added or removed. Unlock with your PIN, then turn fingerprint unlock on again.": "Une empreinte a été ajoutée ou supprimée. Déverrouillez avec votre code PIN, puis réactivez le déverrouillage par empreinte."
 }
