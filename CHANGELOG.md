@@ -4,6 +4,12 @@ What changed in each release of RideCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.RideCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.24 (2026-12-27)
+
+The calendar you choose a date in is now in the language of the app; before, its months and weekdays were in English and the week began on Sunday. When you turn on "Unlock with fingerprint" and leave Settings before you touch the reader, the question for your finger ends; before, it went on, and a later touch still turned it on.
+
+Checked on a PC with the phone's system: the calendar in four languages and three text sizes, a fill-up saved under a date in another year, and the fingerprint with a stand-in reader. Checked on a Fairphone 6: the update keeps your PIN, a wrong one is refused, the app locks when another app covers it, choosing a day in another month in the calendar (in English), and the lock page in German with very large text. Not tried: a real finger, a screen reader.
+
 ## v1.0.23 (2026-12-26)
 
 Changing the PIN: when RideCtrl locked between your current and your new PIN and was opened with a fingerprint, it went on without asking for the current one, so a new PIN could be set without it. It starts at the current PIN again now.
