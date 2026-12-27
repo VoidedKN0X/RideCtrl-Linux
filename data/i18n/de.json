@@ -704,5 +704,10 @@
 "Settings: some are back to what they were at the start. Check them.": "Einstellungen: Einige sind wieder wie am Anfang. Prüfe sie.",
 "Logs: some vehicles, trips, fuel or maintenance may be missing. If you have a backup from before, you can restore it.": "Einträge: Fahrzeuge, Fahrten, Tankfüllungen oder Wartungen können fehlen. Wenn du eine frühere Sicherung hast, kannst du sie wiederherstellen.",
 "Touch the fingerprint sensor": "Berühre den Fingerabdrucksensor",
-"A fingerprint was added or removed. Unlock with your PIN, then turn fingerprint unlock on again.": "Ein Fingerabdruck wurde hinzugefügt oder entfernt. Entsperre mit deiner PIN und aktiviere das Entsperren per Fingerabdruck dann erneut."
+"A fingerprint was added or removed. Unlock with your PIN, then turn fingerprint unlock on again.": "Ein Fingerabdruck wurde hinzugefügt oder entfernt. Entsperre mit deiner PIN und aktiviere das Entsperren per Fingerabdruck dann erneut.",
+"Previous year": "Vorheriges Jahr",
+"Previous month": "Vorheriger Monat",
+"Next month": "Nächster Monat",
+"Next year": "Nächstes Jahr",
+"Today": "Heute"
 }

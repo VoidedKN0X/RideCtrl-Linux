@@ -62,3 +62,16 @@ pub fn lang() -> &'static str {
     static L: std::sync::OnceLock<&'static str> = std::sync::OnceLock::new();
     L.get_or_init(language)
 }
+
+/// A date for the month to pick from: %A, %B, %-d and %Y, the names in the app's language. (GLib takes them from the C
+/// library, which on postmarketOS only knows English.)
+pub fn format_date(d: &gtk::glib::DateTime, pattern: &str) -> String {
+    let (days, months) = match lang() {
+        "nl" => ("maandag dinsdag woensdag donderdag vrijdag zaterdag zondag", "januari februari maart april mei juni juli augustus september oktober november december"),
+        "fr" => ("lundi mardi mercredi jeudi vendredi samedi dimanche", "janvier février mars avril mai juin juillet août septembre octobre novembre décembre"),
+        "de" => ("Montag Dienstag Mittwoch Donnerstag Freitag Samstag Sonntag", "Januar Februar März April Mai Juni Juli August September Oktober November Dezember"),
+        _ => ("Monday Tuesday Wednesday Thursday Friday Saturday Sunday", "January February March April May June July August September October November December"),
+    };
+    let nth = |names: &'static str, n: i32| names.split(' ').nth(n as usize - 1).unwrap_or("");
+    pattern.replace("%A", nth(days, d.day_of_week())).replace("%B", nth(months, d.month())).replace("%-d", &d.day_of_month().to_string()).replace("%Y", &d.year().to_string())
+}

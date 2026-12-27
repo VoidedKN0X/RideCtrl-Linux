@@ -295,14 +295,17 @@ pub fn picker(label_text: &str, value: &str, icon_name: Option<&str>) -> (gtk::B
     (b, v, outer)
 }
 
+/// A month to pick a day from, with `day` picked.
+fn month_of(day: Date) -> Option<super::month::Month> {
+    let day = glib::DateTime::new(&glib::TimeZone::local(), day.y, day.m as i32, day.d as i32, 12, 0, 0.0).ok()?;
+    Some(super::month::Month::new(&day, crate::i18n::format_date, [t("Previous year"), t("Previous month"), t("Next month"), t("Next year")], t("Today")))
+}
+
 /// A dialog with a calendar; [on] gets the picked day.
 pub fn pick_date(parent: &impl IsA<gtk::Widget>, title: &str, initial: Date, on: impl Fn(Date) + 'static) {
-    let cal = gtk::Calendar::new();
-    if let Ok(dt) = glib::DateTime::new(&glib::TimeZone::local(), initial.y, initial.m as i32, initial.d as i32, 12, 0, 0.0) {
-        cal.set_date(&dt);
-    }
+    let Some(cal) = month_of(initial) else { return };
     let d = adw::AlertDialog::new(Some(title), None);
-    d.set_extra_child(Some(&cal));
+    d.set_extra_child(Some(cal.widget()));
     d.add_responses(&[("cancel", t("Cancel")), ("ok", t("OK"))]);
     d.set_response_appearance("ok", adw::ResponseAppearance::Suggested);
     d.set_default_response(Some("ok"));
@@ -361,10 +364,7 @@ pub fn date_time_field(form: &Rc<Form>, label_text: &str, ms: i64) -> Rc<Cell<i6
     let (c, fm, lt) = (cell.clone(), form.clone(), label_text.to_string());
     b.connect_clicked(move |b| {
         let (d0, h0, m0) = date::local_parts(c.get());
-        let cal = gtk::Calendar::new();
-        if let Ok(dt) = glib::DateTime::new(&glib::TimeZone::local(), d0.y, d0.m as i32, d0.d as i32, 12, 0, 0.0) {
-            cal.set_date(&dt);
-        }
+        let Some(cal) = month_of(d0) else { return };
         let hour = gtk::SpinButton::with_range(0.0, 23.0, 1.0);
         hour.set_value(h0 as f64);
         hour.set_orientation(gtk::Orientation::Vertical);
@@ -383,7 +383,7 @@ pub fn date_time_field(form: &Rc<Form>, label_text: &str, ms: i64) -> Rc<Cell<i6
         time.append(&gtk::Label::builder().label(":").css_classes(["title-2"]).build());
         time.append(&minute);
         let bx = vbox(12);
-        bx.append(&cal);
+        bx.append(cal.widget());
         bx.append(&time);
         let d = adw::AlertDialog::new(Some(&lt), None);
         d.set_extra_child(Some(&bx));
