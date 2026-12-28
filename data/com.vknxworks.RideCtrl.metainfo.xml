@@ -90,6 +90,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.25" date="2026-12-28">
+      <description>
+        <p>Large text: what you couldn't read whole is now shown on more lines, tiles and fields stand below each other when there is no room beside each other, and the dates and names under the charts no longer run into each other. The PIN of the app lock is now saved more carefully: if the phone's storage is full or the keyring doesn't take it, the change is refused, RideCtrl says so and your old PIN keeps working. A rare case in which the app wouldn't have opened is gone; it was found by reading the code and never seen in RideCtrl. Found by testing on a PC; the charts, the profile page, the backup password, the premix calculator, a new fuel entry and the update with a change of the PIN were also checked on a Fairphone 6.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/RideCtrl-Linux/releases/tag/v1.0.25</url>
+    </release>
     <release version="1.0.24" date="2026-12-27">
       <url type="details">https://github.com/VoidedKN0X/RideCtrl-Linux/releases/tag/v1.0.24</url>
     </release>

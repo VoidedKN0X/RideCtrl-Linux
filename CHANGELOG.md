@@ -4,6 +4,10 @@ What changed in each release of RideCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.RideCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.25 (2026-12-28)
+
+Large text: what you couldn't read whole is now shown on more lines, tiles and fields stand below each other when there is no room beside each other, and the dates and names under the charts no longer run into each other. The PIN of the app lock is now saved more carefully: if the phone's storage is full or the keyring doesn't take it, the change is refused, RideCtrl says so and your old PIN keeps working. A rare case in which the app wouldn't have opened is gone; it was found by reading the code and never seen in RideCtrl. Found by testing on a PC; the charts, the profile page, the backup password, the premix calculator, a new fuel entry and the update with a change of the PIN were also checked on a Fairphone 6.
+
 ## v1.0.24 (2026-12-27)
 
 The calendar you choose a date in is now in the language of the app; before, its months and weekdays were in English and the week began on Sunday. When you turn on "Unlock with fingerprint" and leave Settings before you touch the reader, the question for your finger ends; before, it went on, and a later touch still turned it on.
