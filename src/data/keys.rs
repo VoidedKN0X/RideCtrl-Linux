@@ -8,11 +8,12 @@
 //! A new key is only made when the keyring answered and has none; when the keyring can't be
 //! reached (or is locked), there is no key for now and nothing is overwritten.
 
-use std::collections::HashMap;
 use std::sync::Mutex;
 
 use aes_gcm::aead::{Aead, KeyInit, Payload};
 use rand::RngCore;
+
+use super::guard::{self, Secret};
 
 const MAGIC: &[u8] = b"RIDECTRL-REST1";
 
@@ -21,51 +22,35 @@ static KEY: Mutex<Option<[u8; 32]>> = Mutex::new(None);
 /// may ask together, and a second new key would replace the first.
 static GETTING: Mutex<()> = Mutex::new(());
 
-/// Runs `fut` to the end on a runtime of its own (from any thread, also a Tokio worker: the
-/// shared runtime may have every worker waiting on the keyring).
-fn block<T: Send + 'static>(fut: impl std::future::Future<Output = T> + Send + 'static) -> T {
-    std::thread::spawn(move || tokio::runtime::Builder::new_current_thread().enable_all().build().expect("runtime").block_on(fut)).join().expect("keyring thread")
+/// Runs a keyring call to the end on a runtime of its own (from any thread, also a Tokio worker: the
+/// shared runtime may have every worker waiting on the keyring). A keyring that never answers (or an
+/// unlock prompt nobody sees) must not leave the app waiting for ever.
+fn ask<T: Send + 'static>(fut: impl std::future::Future<Output = Result<T, ()>> + Send + 'static) -> Result<T, ()> {
+    std::thread::spawn(move || {
+        let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(|_| ())?;
+        rt.block_on(async { tokio::time::timeout(std::time::Duration::from_secs(15), fut).await.map_err(|_| ())? })
+    })
+    .join()
+    .map_err(|_| ())?
 }
 
-fn attrs() -> HashMap<&'static str, String> {
-    HashMap::from([("application", crate::app_id().to_string()), ("kind", "data-key".to_string())])
-}
+const KIND: &str = "data-key";
 
-/// Keyring calls give up after this: a keyring that never answers (or an unlock prompt nobody
-/// sees) must not leave the app waiting for ever.
-const KEYRING_WAIT: std::time::Duration = std::time::Duration::from_secs(15);
-
-enum Found {
-    Key([u8; 32]),
-    None,
-    Error,
-}
-
-async fn fetch() -> Found {
-    tokio::time::timeout(KEYRING_WAIT, fetch_now()).await.unwrap_or(Found::Error)
-}
-
-async fn fetch_now() -> Found {
-    let Ok(kr) = oo7::Keyring::new().await else { return Found::Error };
-    if kr.unlock().await.is_err() {
-        return Found::Error;
+/// Ok(None): the keyring answered and has none. Err: it didn't answer, or what it has is no key.
+fn fetch() -> Result<Option<[u8; 32]>, ()> {
+    let all = ask(guard::keyring_all(crate::app_id(), KIND, None))?;
+    if all.is_empty() {
+        return Ok(None);
     }
-    let Ok(items) = kr.search_items(&attrs()).await else { return Found::Error };
-    let Some(item) = items.first() else { return Found::None };
-    match item.secret().await {
-        Ok(s) => <[u8; 32]>::try_from(&s[..]).map(Found::Key).unwrap_or(Found::Error),
-        Err(_) => Found::Error,
-    }
+    let keys: Vec<[u8; 32]> = all.iter().filter_map(|b| b.as_slice().try_into().ok()).collect();
+    let sealed = if keys.len() > 1 { super::store::sealed_now() } else { None };
+    right_one(&keys, sealed.as_deref()).map(Some).ok_or(())
 }
 
-async fn store(key: [u8; 32]) -> bool {
-    tokio::time::timeout(KEYRING_WAIT, store_now(key)).await.unwrap_or(false)
-}
-
-async fn store_now(key: [u8; 32]) -> bool {
-    let Ok(kr) = oo7::Keyring::new().await else { return false };
-    kr.unlock().await.ok();
-    kr.create_item("RideCtrl data key", &attrs(), key.to_vec(), true).await.is_ok()
+/// Of several keys (two could be made at the same time) the one that opens the logs; when none does, or
+/// nothing is encrypted yet, the one made first.
+fn right_one(keys: &[[u8; 32]], sealed: Option<&[u8]>) -> Option<[u8; 32]> {
+    sealed.and_then(|b| keys.iter().find(|k| open(k, b).is_some())).or(keys.first()).copied()
 }
 
 /// The data key; with [create], one is made when the keyring has none. Call on a worker thread.
@@ -77,16 +62,15 @@ pub fn get(create: bool) -> Option<[u8; 32]> {
     if let Some(k) = *KEY.lock().unwrap() {
         return Some(k);
     }
-    let found = block(fetch());
-    let key = match found {
-        Found::Key(k) => Some(k),
-        Found::None if create => {
+    let key = match fetch() {
+        Ok(None) if create => {
             let mut k = [0u8; 32];
             rand::thread_rng().fill_bytes(&mut k);
-            // Only used once it's safely in the keyring.
-            if block(store(k)) && matches!(block(fetch()), Found::Key(x) if x == k) { Some(k) } else { None }
+            // Only used once it's safely in the keyring; should there be another after all, that one stays.
+            let put = ask(guard::keyring(crate::app_id(), KIND, Secret::PutNew { label: "RideCtrl data key".into(), value: k.to_vec() }));
+            if put.is_ok() { fetch().ok().flatten() } else { None }
         }
-        _ => None,
+        found => found.ok().flatten(),
     };
     if let Some(k) = key {
         *KEY.lock().unwrap() = Some(k);
@@ -190,6 +174,18 @@ mod tests {
         for now in [None, Some(&b"[]"[..]), Some(&sealed[..])] {
             assert_eq!(open(&k, &for_disk(Some(k), now, b"new".to_vec()).unwrap()).unwrap(), b"new");
         }
+    }
+
+    #[test]
+    fn of_two_keys_the_one_that_opens_the_logs() {
+        let (a, b, c) = ([1u8; 32], [2u8; 32], [3u8; 32]);
+        for k in [a, b] {
+            assert_eq!(right_one(&[a, b], Some(&seal(&k, b"logs").unwrap())), Some(k));
+        }
+        // Neither opens them (damaged, or another phone's), or there is nothing yet: the one made first.
+        assert_eq!(right_one(&[a, b], Some(&seal(&c, b"logs").unwrap())), Some(a));
+        assert_eq!(right_one(&[a, b], None), Some(a));
+        assert_eq!(right_one(&[], None), None);
     }
 
     #[test]

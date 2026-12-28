@@ -104,7 +104,7 @@ fn build(win: &Window, col: &gtk::Box, vid: &str, yearly: &Rc<Cell<bool>>) {
         let l = ctrl_label(if is_yearly { t("Spend per year") } else { t("Spend per month") });
         l.set_hexpand(true);
         head.append(&l);
-        head.append(&gtk::Label::builder().label(t("Tap to switch")).css_classes(["mono", "dim-label"]).build());
+        head.append(&gtk::Label::builder().label(t("Tap to switch")).xalign(1.0).justify(gtk::Justification::Right).wrap(true).css_classes(["mono", "dim-label"]).build());
         c.append(&head);
         let fm = fmt.clone();
         let bars = spend.into_iter().map(|(k, v)| (if is_yearly { k } else { k.chars().skip(5).collect() }, v)).collect();
@@ -220,7 +220,7 @@ pub fn edit(win: &Window, vid: &str, id: Option<&str>) {
         oil_card.append(&ctrl_label(t("Oil to add")));
         oil_card.append(&oil_value);
         if let Some(b) = vehicle.as_ref().map(|v| v.oil_brand.clone()).filter(|b| !b.is_empty()) {
-            oil_card.append(&gtk::Label::builder().label(b).xalign(0.0).css_classes(["mono", "dim-label"]).build());
+            oil_card.append(&gtk::Label::builder().label(b).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["mono", "dim-label"]).build());
         }
         form.add(&oil_card);
     }
@@ -333,18 +333,18 @@ pub fn premix_page(_win: &Window, vid: Option<&str>) -> adw::NavigationPage {
     let col = column();
     col.set_spacing(14);
 
-    let presets = hbox(8);
-    presets.set_homogeneous(true);
+    // One line; two when the text is large.
+    let presets = adw::WrapBox::builder().child_spacing(8).line_spacing(8).justify(adw::JustifyMode::Fill).justify_last_line(true).build();
     let ratio = gtk::Entry::builder().text((v0.as_ref().and_then(|v| v.premix_ratio).unwrap_or(40)).to_string()).input_purpose(gtk::InputPurpose::Digits).max_length(3).xalign(1.0).css_classes(["big-field"]).build();
     let amount = gtk::Entry::builder().input_purpose(gtk::InputPurpose::Number).max_length(8).xalign(1.0).css_classes(["big-field"]).build();
     let oil_brand = gtk::Entry::builder().text(v0.as_ref().map(|v| v.oil_brand.clone()).unwrap_or_default()).max_length(40).has_frame(false).css_classes(["field-entry"]).build();
     let result = gtk::Label::builder().xalign(0.0).css_classes(["premix-result"]).ellipsize(gtk::pango::EllipsizeMode::End).build();
-    let result_brand = gtk::Label::builder().xalign(0.0).css_classes(["title-4"]).build();
+    let result_brand = gtk::Label::builder().xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["title-4"]).build();
     let input_label = ctrl_label(t("Fuel to mix"));
-    let amount_label = gtk::Label::builder().xalign(0.0).css_classes(["field-label"]).build();
+    let amount_label = gtk::Label::builder().xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["field-label"]).build();
     let amount_unit = gtk::Label::builder().css_classes(["title-3", "dim-label"]).build();
     let save_btn = gtk::Button::builder().css_classes(["outline-button"]).build();
-    let hero_label = gtk::Label::builder().xalign(0.0).hexpand(true).css_classes(["mono-strong"]).build();
+    let hero_label = gtk::Label::builder().xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).hexpand(true).css_classes(["mono-strong"]).build();
     let hero_meta = gtk::Label::builder().css_classes(["mono-strong"]).build();
     let mut preset_buttons = vec![];
     for p in PRESETS {
@@ -395,6 +395,11 @@ pub fn premix_page(_win: &Window, vid: Option<&str>) -> adw::NavigationPage {
                     let changed = r != v.premix_ratio || brand.trim() != v.oil_brand;
                     save_btn.set_visible(changed);
                     save_btn.set_label(&f("Save as {vehicle}'s ratio and oil", &[("vehicle", &v.name)]));
+                    if let Some(l) = save_btn.child().and_downcast::<gtk::Label>() {
+                        l.set_wrap(true);
+                        l.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+                        l.set_justify(gtk::Justification::Center);
+                    }
                 }
                 None => save_btn.set_visible(false),
             }
@@ -464,7 +469,7 @@ pub fn premix_page(_win: &Window, vid: Option<&str>) -> adw::NavigationPage {
     col.append(&hero);
     let ob_box = vbox(0);
     ob_box.add_css_class("field");
-    ob_box.append(&gtk::Label::builder().label(t("2-stroke oil")).xalign(0.0).css_classes(["field-label"]).build());
+    ob_box.append(&gtk::Label::builder().label(t("2-stroke oil")).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["field-label"]).build());
     ob_box.append(&oil_brand);
     for (e, name) in [(&ratio, t("Ratio")), (&oil_brand, t("2-stroke oil"))] {
         e.update_property(&[gtk::accessible::Property::Label(name)]);
@@ -577,6 +582,7 @@ pub fn economy_page(win: &Window) -> adw::NavigationPage {
             right.append(&ctrl_label(t("Average")));
             right.append(&gtk::Label::builder().label(fmt.consumption(avg)).xalign(0.0).css_classes(["mono-strong", "accent"]).build());
             top.append(&right);
+            stack_when_large(&top);
             c.append(&top);
             if segs.len() >= 2 {
                 c.append(&economy_chart(&segs, avg, fmt));

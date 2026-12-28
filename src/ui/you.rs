@@ -109,7 +109,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     let w = win.clone();
     foot.append(&wide_button("ridectrl-heart-symbolic", t("Support RideCtrl"), true, move || open_uri(w.widget(), SPONSOR_URL)));
     foot.append(&gtk::Label::builder().label(t("Google-free · Telemetry-free · arm64").to_uppercase()).justify(gtk::Justification::Center).wrap(true).css_classes(["footer-badges"]).build());
-    foot.append(&gtk::Label::builder().label(f("RideCtrl {version} · VKNXWorks", &[("version", &env!("CARGO_PKG_VERSION"))])).css_classes(["mono", "dim-label"]).build());
+    foot.append(&gtk::Label::builder().label(f("RideCtrl {version} · VKNXWorks", &[("version", &env!("CARGO_PKG_VERSION"))])).justify(gtk::Justification::Center).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["mono", "dim-label"]).build());
     col.append(&foot);
 
     // A close button and a mono PROFILE label, like every Ctrl app's profile page.
@@ -117,6 +117,8 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     let bar = BackBar::with_icon("", "window-close-symbolic", t("Close"));
     let head = ctrl_label(t("Profile"));
     head.set_xalign(0.5);
+    // (One word: whole, never broken beside the button.)
+    head.set_wrap(false);
     bar.hb.set_title_widget(Some(&head));
     tv.add_top_bar(&bar.hb);
     tv.set_content(Some(&scrolled(&col)));

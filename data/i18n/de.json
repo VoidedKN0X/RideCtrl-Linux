@@ -1,4 +1,5 @@
 {
+"It isn't clear whether the new PIN was saved. Enter it again. Until that works, either PIN may open the app.": "Es ist nicht klar, ob die neue PIN gespeichert wurde. Gib sie noch einmal ein. Bis das klappt, kann jede der beiden PINs die App öffnen.",
 "{n} photo couldn't be read and isn't in it. Keep an older backup that still has it.": "{n} Foto konnte nicht gelesen werden und ist nicht darin. Behalte eine ältere Sicherung, die es noch enthält.",
 "{n} photos couldn't be read and aren't in it. Keep an older backup that still has them.": "{n} Fotos konnten nicht gelesen werden und sind nicht darin. Behalte eine ältere Sicherung, die sie noch enthält.",
 "Delete the logs that couldn't be read": "Nicht lesbare Einträge löschen",

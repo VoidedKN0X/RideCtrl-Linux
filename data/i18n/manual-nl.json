@@ -55,5 +55,6 @@
  "Settings: some are back to what they were at the start. Check them.": "Instellingen: sommige staan weer zoals in het begin. Kijk ze na.",
  "Logs: some vehicles, trips, fuel or maintenance may be missing. If you have a backup from before, you can restore it.": "Logboeken: er kunnen voertuigen, ritten, tankbeurten of onderhoud ontbreken. Heb je een back-up van ervoor, dan kun je die terugzetten.",
  "Touch the fingerprint sensor": "Raak de vingerafdruksensor aan",
- "A fingerprint was added or removed. Unlock with your PIN, then turn fingerprint unlock on again.": "Er is een vingerafdruk toegevoegd of verwijderd. Ontgrendel met je pincode en zet ontgrendelen met vingerafdruk daarna opnieuw aan."
+ "A fingerprint was added or removed. Unlock with your PIN, then turn fingerprint unlock on again.": "Er is een vingerafdruk toegevoegd of verwijderd. Ontgrendel met je pincode en zet ontgrendelen met vingerafdruk daarna opnieuw aan.",
+"It isn't clear whether the new PIN was saved. Enter it again. Until that works, either PIN may open the app.": "Het is niet duidelijk of de nieuwe pincode bewaard is. Voer ze opnieuw in. Tot dat lukt, kan elk van beide pincodes de app openen."
 }

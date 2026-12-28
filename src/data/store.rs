@@ -67,6 +67,11 @@ fn plain_of(bytes: Vec<u8>) -> Option<Vec<u8>> {
     keys::open(&key, &bytes)
 }
 
+/// The encrypted logs as they are on the disk now, if they are.
+pub(super) fn sealed_now() -> Option<Vec<u8>> {
+    intact::bytes(&file()).ok()?.filter(|b| keys::is_sealed(b))
+}
+
 /// Moves [dir]'s data.json (and an unfinished save of it) out of the way without deleting it, or an earlier one
 /// set aside. False: it is still there.
 fn set_aside(dir: &Path) -> bool {

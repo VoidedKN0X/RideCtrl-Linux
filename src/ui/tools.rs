@@ -14,7 +14,7 @@ pub fn view(win: &Window) -> gtk::Widget {
         let data = store::data();
         col.append(&crate::ui::home::tab_title(t("Tools"), None));
         let inner = vbox(4);
-        inner.append(&gtk::Label::builder().label(t("Fuel ⇄ oil")).xalign(0.0).css_classes(["title-1"]).build());
+        inner.append(&gtk::Label::builder().label(t("Fuel ⇄ oil")).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["title-1"]).build());
         inner.append(&label(t("Big numbers for the pump, and the reverse: how much fuel the oil you have is good for."), &[]));
         let hero = hero_card(t("Premix calculator"), Some("25 · 32 · 40 · 50"), &inner);
         let w2 = w.clone();

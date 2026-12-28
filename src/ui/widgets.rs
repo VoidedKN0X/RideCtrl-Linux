@@ -149,6 +149,7 @@ fn whole_buttons(w: &gtk::Widget) {
             if l.width() == 0 {
                 return gtk::glib::ControlFlow::Continue;
             }
+            l.set_height_request(-1); // (what was asked for a longer text)
             l.set_height_request(l.measure(gtk::Orientation::Vertical, l.width()).1);
             gtk::glib::ControlFlow::Break
         });
@@ -228,11 +229,11 @@ pub fn message_view(icon_name: &str, title: &str, body: Option<&str>, action: Op
     i.set_hexpand(true);
     tile.append(&i);
     b.append(&tile);
-    let tl = gtk::Label::builder().label(title).wrap(true).justify(gtk::Justification::Center).max_width_chars(28).css_classes(["title-3"]).build();
+    let tl = gtk::Label::builder().label(title).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).justify(gtk::Justification::Center).max_width_chars(28).css_classes(["title-3"]).build();
     tl.set_margin_top(4);
     b.append(&tl);
     if let Some(body) = body {
-        b.append(&gtk::Label::builder().label(body).wrap(true).justify(gtk::Justification::Center).max_width_chars(36).css_classes(["dim-label"]).build());
+        b.append(&gtk::Label::builder().label(body).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).justify(gtk::Justification::Center).max_width_chars(36).css_classes(["dim-label"]).build());
     }
     if let Some((l, on)) = action {
         // Wraps: at large text a long German label pushed the page off the screen.
@@ -296,6 +297,8 @@ pub fn text_input_dialog(parent: &impl IsA<gtk::Widget>, title: &str, field: &st
 pub fn ctrl_label(text: &str) -> gtk::Label {
     let l = gtk::Label::builder().label(text.to_uppercase()).xalign(0.0).css_classes(["ctrl-label"]).build();
     l.set_wrap(true);
+    // Also within a word that alone is wider than the page (large text); else it breaks between words.
+    l.set_wrap_mode(gtk::pango::WrapMode::WordChar);
     l
 }
 
@@ -320,6 +323,7 @@ pub fn square_button(icon_name: &str, tooltip: &str, on: impl Fn() + 'static) ->
 pub fn wide_button(icon_name: &str, text: &str, accent: bool, on: impl Fn() + 'static) -> gtk::Button {
     let content = adw::ButtonContent::builder().icon_name(icon_name).label(text).build();
     let b = gtk::Button::builder().child(&content).css_classes([if accent { "accent-button" } else { "outline-button" }]).build();
+    crate::ui::fit::button(&b);
     b.connect_clicked(move |_| on());
     b
 }
@@ -401,7 +405,9 @@ pub fn stat_tile(label_text: &str, value: &str, sub: Option<&str>) -> gtk::Box {
     let c = card();
     c.add_css_class("stat-tile");
     c.set_hexpand(true);
-    c.append(&ctrl_label(label_text));
+    let l = ctrl_label(label_text);
+    l.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+    c.append(&l);
     // A tile too narrow for "5.23 L/100 km" wraps before the unit, never leaving "km" alone below.
     let value = value.replace("L/100 km", "L/\u{2060}100\u{a0}km");
     // "13.8 kWh/100 km" gets smaller letters: at the usual size its "km" would sit alone below.
@@ -417,11 +423,30 @@ pub fn stat_tile(label_text: &str, value: &str, sub: Option<&str>) -> gtk::Box {
 
 /// Two stat tiles side by side (StatRow).
 pub fn stat_row(a: gtk::Box, b: gtk::Box) -> gtk::Box {
+    side_by_side(&a, &b)
+}
+
+/// Two equal halves side by side; one under the other when the text is large.
+pub fn side_by_side(a: &impl IsA<gtk::Widget>, b: &impl IsA<gtk::Widget>) -> gtk::Box {
     let r = hbox(10);
-    r.set_homogeneous(true);
-    r.append(&a);
-    r.append(&b);
+    r.append(a);
+    r.append(b);
+    if let Some(s) = gtk::Settings::default() {
+        s.bind_property("gtk-xft-dpi", &r, "homogeneous").transform_to(move |_, d: i32| Some(!large(d))).sync_create().build();
+    }
+    stack_when_large(&r);
     r
+}
+
+fn large(dpi: i32) -> bool {
+    dpi as f64 > 1.5 * 98304.0
+}
+
+/// What is in the row stands one under the other when the text is large.
+pub fn stack_when_large(r: &gtk::Box) {
+    if let Some(s) = gtk::Settings::default() {
+        s.bind_property("gtk-xft-dpi", r, "orientation").transform_to(move |_, d: i32| Some(if large(d) { gtk::Orientation::Vertical } else { gtk::Orientation::Horizontal })).sync_create().build();
+    }
 }
 
 /// Mono status text with its square (StatusTag); [kind] is "", "warning", "error" or "inactive".
@@ -505,7 +530,7 @@ pub fn hero_card(label_text: &str, meta: Option<&str>, content: &impl IsA<gtk::W
 
 /// A big readout number (CtrlType.Readout).
 pub fn readout(text: &str) -> gtk::Label {
-    gtk::Label::builder().label(text).xalign(0.0).css_classes(["readout"]).ellipsize(gtk::pango::EllipsizeMode::End).build()
+    gtk::Label::builder().label(text).xalign(0.0).css_classes(["readout"]).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).build()
 }
 
 /// A page body: a clamped scrolling column. [build] fills it, and runs again when the logs or

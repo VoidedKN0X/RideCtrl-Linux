@@ -54,6 +54,11 @@ fn size(l: &pango::Layout) -> (f64, f64) {
     (w as f64, h as f64)
 }
 
+/// The height of one line of a chart's labels: the room for them grows with the text size.
+fn line_height(w: &gtk::DrawingArea) -> f64 {
+    size(&layout(w, "0", 8.5, true, false)).1
+}
+
 fn show(cr: &cairo::Context, l: &pango::Layout, x: f64, y: f64) {
     cr.move_to(x, y);
     pangocairo::functions::show_layout(cr, l);
@@ -81,8 +86,17 @@ pub fn line_chart(values: Vec<f64>, label_for: impl Fn(f64) -> String + 'static,
         let hl = layout(w, &label_for(hi), 8.5, true, false);
         let ll = layout(w, &label_for(lo), 8.5, true, false);
         let left = size(&hl).0.max(size(&ll).0) + 10.0;
-        let bottom_pad = if start_label.is_some() || end_label.is_some() { 22.0 } else { 6.0 };
-        let top = 8.0;
+        let (start, end) = (start_label.as_deref().map(|s| layout(w, s, 8.5, true, false)), end_label.as_deref().map(|s| layout(w, s, 8.5, true, false)));
+        let mut bottom_pad = if start.is_some() || end.is_some() { line_height(w).max(18.0) + 4.0 } else { 6.0 };
+        let mut from = left;
+        // Large text: the first date starts further to the left, under the lowest value, when the two would touch.
+        if let (Some(s), Some(e)) = (&start, &end)
+            && left + size(s).0 + 8.0 > width - size(e).0
+        {
+            from = (width - size(e).0 - size(s).0 - 8.0).max(0.0);
+            bottom_pad += line_height(w) / 2.0;
+        }
+        let top = (line_height(w) / 2.0).max(8.0);
         let cw = width - left - 6.0;
         let ch = height - top - bottom_pad;
         set(cr, p.grid, 1.0);
@@ -117,13 +131,11 @@ pub fn line_chart(values: Vec<f64>, label_for: impl Fn(f64) -> String + 'static,
             let _ = cr.fill();
         }
         set(cr, p.muted, 1.0);
-        if let Some(s) = &start_label {
-            let l = layout(w, s, 8.5, true, false);
-            show(cr, &l, left, height - size(&l).1);
+        if let Some(l) = &start {
+            show(cr, l, from, height - size(l).1);
         }
-        if let Some(s) = &end_label {
-            let l = layout(w, s, 8.5, true, false);
-            show(cr, &l, width - size(&l).0, height - size(&l).1);
+        if let Some(l) = &end {
+            show(cr, l, width - size(l).0, height - size(l).1);
         }
     });
     a
@@ -153,9 +165,9 @@ pub fn time_chart(points: Vec<(Date, f64)>, average: Option<f64>, average_label:
         let hl = layout(w, &label_for(hi), 8.5, true, false);
         let ll = layout(w, &label_for(lo), 8.5, true, false);
         let left = size(&hl).0.max(size(&ll).0) + 10.0;
-        let top = 8.0;
+        let top = (line_height(w) / 2.0).max(8.0);
         let cw = width - left - 6.0;
-        let ch = height - top - 22.0;
+        let ch = height - top - line_height(w).max(18.0) - 4.0;
         let first = sorted[0].0.epoch_day();
         let span = (sorted[sorted.len() - 1].0.epoch_day() - first) as f64;
         let y = |v: f64| top + ch - (v - bottom0) / range * ch;
@@ -205,7 +217,10 @@ pub fn time_chart(points: Vec<(Date, f64)>, average: Option<f64>, average_label:
                     let room = width - left - 2.0 * dates - 12.0;
                     let l = if tw <= room { l } else { layout(w, &label_for(av), 8.5, true, false) };
                     let (tw, th) = size(&l);
-                    show(cr, &l, left + (width - left - tw) / 2.0, height - th);
+                    // (Large text: not over the dates. The average stands above the chart as well.)
+                    if tw <= room {
+                        show(cr, &l, left + (width - left - tw) / 2.0, height - th);
+                    }
                 }
             }
         }
@@ -225,11 +240,14 @@ pub fn time_chart(points: Vec<(Date, f64)>, average: Option<f64>, average_label:
         }
         set(cr, p.muted, 1.0);
         let s = layout(w, &date_label(sorted[0].0), 8.5, true, false);
-        show(cr, &s, left, height - size(&s).1);
+        let mut from = left;
         if sorted.len() > 1 && span > 0.0 {
             let e = layout(w, &date_label(sorted[sorted.len() - 1].0), 8.5, true, false);
             show(cr, &e, width - size(&e).0, height - size(&e).1);
+            // Large text: the first date starts at the edge when the two would touch.
+            from = left.min((width - size(&e).0 - size(&s).0 - 8.0).max(0.0));
         }
+        show(cr, &s, from, height - size(&s).1);
     });
     a
 }
@@ -246,7 +264,7 @@ pub fn bar_chart(bars: Vec<(String, f64)>, label_for: impl Fn(f64) -> String + '
         let (width, height) = (width as f64, height as f64);
         let hi = bars.iter().map(|b| b.1).fold(f64::NEG_INFINITY, f64::max);
         let hi = if hi > 0.0 { hi } else { 1.0 };
-        let (bottom, top_pad) = (22.0, 20.0);
+        let (bottom, top_pad) = (line_height(w).max(18.0) + 4.0, line_height(w).max(18.0) + 2.0);
         let slot = width / bars.len() as f64;
         let bw = (slot * 0.62).min(46.0);
         let h = height - bottom - top_pad;
@@ -263,8 +281,14 @@ pub fn bar_chart(bars: Vec<(String, f64)>, label_for: impl Fn(f64) -> String + '
             cr.arc(x + r, y0 + r, r, std::f64::consts::PI, 1.5 * std::f64::consts::PI);
             cr.close_path();
             let _ = cr.fill();
-            let lt = layout(w, lbl, 8.5, true, false);
-            lt.set_width(((slot - 2.0) * pango::SCALE as f64) as i32);
+            let mut lt = layout(w, lbl, 8.5, true, false);
+            let gap = if bars.len() <= 4 { 10.0 } else { 2.0 };
+            // Names that would touch get a little smaller first, before they are shortened.
+            let full = size(&lt).0;
+            if bars.len() <= 4 && full > slot - gap {
+                lt = layout(w, lbl, (8.5 * (slot - gap) / full * 0.99).max(6.5), true, false);
+            }
+            lt.set_width(((slot - gap) * pango::SCALE as f64) as i32);
             lt.set_ellipsize(pango::EllipsizeMode::End);
             let (tw, th) = size(&lt);
             set(cr, p.muted, 1.0);

@@ -83,7 +83,7 @@ fn build(win: &Window, col: &gtk::Box, trailing: &gtk::Box) {
     hb.connect_clicked(move |_| w.push(&vehicle_page(&w, &id)));
     col.append(&hb);
     if vehicles.len() > 1 {
-        let l = gtk::Label::builder().label(t("Other vehicles")).xalign(0.0).css_classes(["section-title"]).margin_top(10).margin_start(4).build();
+        let l = gtk::Label::builder().label(t("Other vehicles")).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["section-title"]).margin_top(10).margin_start(4).build();
         col.append(&l);
         for v in &vehicles[1..] {
             let worst = stats::due_list(&data, &v.id, s.warn_days, s.warn_km, today).first().map(|d| d.state).unwrap_or(DueState::Unknown);
@@ -376,11 +376,7 @@ pub fn vehicle_edit(win: &Window, id: Option<&str>) {
             l.set_margin_top(8);
             l
         });
-        let r = hbox(10);
-        r.set_homogeneous(true);
-        r.append(&ratio_f.b);
-        r.append(&oil_f.b);
-        premix_box.append(&r);
+        premix_box.append(&side_by_side(&ratio_f.b, &oil_f.b));
     }
     let refresh = {
         let (e, tl, tr, pb) = (engine.clone(), tpl_list.clone(), tpl_row.clone(), premix_box.clone());

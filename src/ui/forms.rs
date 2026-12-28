@@ -39,11 +39,7 @@ impl Form {
     }
     /// Two fields side by side.
     pub fn pair(&self, a: &impl IsA<gtk::Widget>, b: &impl IsA<gtk::Widget>) {
-        let r = hbox(10);
-        r.set_homogeneous(true);
-        r.append(a);
-        r.append(b);
-        self.body.append(&r);
+        self.body.append(&side_by_side(a, b));
     }
     pub fn heading(&self, text: &str) {
         let l = ctrl_label(text);

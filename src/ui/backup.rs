@@ -495,7 +495,7 @@ fn password_dialog(win: &Window, title: &str, body: &str, twice: bool, on: impl 
     let second = adw::PasswordEntryRow::builder().title(t("Password again")).build();
     let lb = gtk::ListBox::builder().css_classes(["boxed-list"]).selection_mode(gtk::SelectionMode::None).build();
     lb.append(&first);
-    let mismatch = gtk::Label::builder().label(t("The passwords don't match")).css_classes(["error"]).visible(false).xalign(0.0).build();
+    let mismatch = gtk::Label::builder().label(t("The passwords don't match")).css_classes(["error"]).visible(false).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).build();
     let bx = vbox(8);
     bx.append(&lb);
     if twice {
