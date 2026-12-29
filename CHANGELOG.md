@@ -4,6 +4,10 @@ What changed in each release of RideCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.RideCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.26 (2026-12-29)
+
+Long notes: when you typed past the bottom of the screen, the page stayed where it was and you no longer saw what you wrote. Now the page follows the line you type, in the notes and on the specs sheet. In a low window (the phone on its side, with the keyboard open) the tab bar and the Save button step aside, so the field you type in stays readable, and it comes back into sight when you turn the phone. Tested on a PC with the phone's system, at normal and double text size; typing a long note and the update from 1.0.25 with an app PIN, a change of the PIN and a restart were also checked on a Fairphone 6. Not tried on the phone: typing with its own keyboard while it lies on its side.
+
 ## v1.0.25 (2026-12-28)
 
 Large text: what you couldn't read whole is now shown on more lines, tiles and fields stand below each other when there is no room beside each other, and the dates and names under the charts no longer run into each other. The PIN of the app lock is now saved more carefully: if the phone's storage is full or the keyring doesn't take it, the change is refused, RideCtrl says so and your old PIN keeps working. A rare case in which the app wouldn't have opened is gone; it was found by reading the code and never seen in RideCtrl. Found by testing on a PC; the charts, the profile page, the backup password, the premix calculator, a new fuel entry and the update with a change of the PIN were also checked on a Fairphone 6.
