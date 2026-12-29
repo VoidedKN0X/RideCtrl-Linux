@@ -55,11 +55,11 @@ Everything RideCtrl for Android does, on a Linux phone:
 - **Costs:** total cost of ownership per vehicle, per category and per year, and cost per km.
 - **Yearly report as a PDF**, made on your phone: km ridden, fuel, costs per category, services,
   mods and tyres fitted for a vehicle and a year of your choice.
-- **Backup** to one file with every photo, **encrypted** with a password by default (a plain .zip stays possible; AES-256-GCM,
-  PBKDF2-HMAC-SHA256 with 600,000 rounds); restore from it; **CSV export** for spreadsheets, and
-  **CSV import** of a fuel log from another app or a spreadsheet: you see what would be added first,
-  and fills you already have are skipped. The backup files are the Android app's own format, so backups move between your Android phone and your
-  Linux phone in both directions.
+- **Backup** to one file with every photo, **encrypted** with a password by default (a plain .zip stays
+  possible; AES-256-GCM, PBKDF2-HMAC-SHA256 with 600,000 rounds); restore from it; **CSV export** for
+  spreadsheets, and **CSV import** of a fuel log from another app or a spreadsheet: you see what would
+  be added first, and fills you already have are skipped. The backup files are the Android app's own
+  format, so backups move between your Android phone and your Linux phone in both directions.
 - **Scheduled local backups:** every day or every week, the same backup file is written by itself
   into a folder you pick (optionally encrypted with a password kept encrypted on the phone),
   keeping only the newest few of its own automatic backups. A backup is written as `….part` and
@@ -71,21 +71,24 @@ Everything RideCtrl for Android does, on a Linux phone:
   kept in the keyring (gnome-keyring). It needs no PIN, so reminders keep working. If the key is
   ever missing, nothing is deleted: RideCtrl says it can't open your logs, offers to try again,
   and only starts empty (keeping the old file aside) when you ask.
-- **App lock** with its own PIN (at least 6 digits, obvious ones refused, stretched with 600,000
-  rounds of PBKDF2, never stored), optional fingerprint unlock through fprintd (the PIN is still
-  needed after a restart and at least every 72 hours), a wait after 5 wrong PINs that doubles up to
-  15 minutes and survives restarts, "Lock again" as soon as you leave or after 1, 5, 15 or 60
-  minutes or only at restart, and "Forgot PIN?" (deletes everything and turns the lock off).
-- **Ctrl Tonal look**, as in RideCtrl 0.14 for Android: every screen built from deep tones of one
-  colour family (soft light ones in light mode), cards and settings lists as solid rounded blocks one
-  tone above the background with icons in small tiles, the Pulse ring on the Garage (filling up, with
-  a soft glow), and the floating pill tab bar (see-through in the bar tone over a blur of what scrolls under it; the selected tab on a soft
-  accent pill with its name). Dark and light follow Phosh's dark-style setting or your choice
-  (System, Light, Dark, Black). **Colour from wallpaper** (on by default) takes the tones from the
-  phone's accent colour, otherwise from RideCtrl's indigo; **Reduce transparency** makes the tab bar
-  solid and blurs nothing. Switches and tabs tick through feedbackd. System fonts only (the phone's monospace font for
-  numbers and labels). A tablet layout, and English, Dutch, French and German following the
-  phone's language.
+- **App lock** with its own PIN (at least 6 digits, obvious ones refused, stretched with 600,000 rounds
+  of PBKDF2, never stored), optional fingerprint unlock through fprintd (the PIN is still needed after a
+  restart and at least every 72 hours), a wait after 5 wrong PINs that doubles up to 15 minutes and
+  survives restarts, "Lock again" as soon as you leave or after 1, 5, 15 or 60 minutes or only at
+  restart, and "Forgot PIN?" (asked twice, then the phone's own password; it erases everything RideCtrl
+  keeps and turns the lock off).
+- **Ctrl Tonal look**, as in RideCtrl for Android: every screen built from deep tones of one colour
+  family (soft light ones in light mode), cards and settings lists as solid rounded blocks one tone
+  above the background with icons in small tiles, the Pulse ring on the Garage (filling up, with a soft
+  glow), and the floating pill tab bar (see-through in the bar tone over a blur of what scrolls under
+  it; the selected tab on a soft accent pill with its name). Dark and light follow Phosh's dark-style
+  setting or your choice (System, Light, Dark, Black). **Colour from wallpaper** (on by default) takes
+  the tones from the phone's accent colour, otherwise from RideCtrl's indigo; **Reduce transparency**
+  makes the tab bar solid and blurs nothing. System fonts only (the phone's monospace font for numbers
+  and labels). A tablet layout, and English, Dutch, French and German following the phone's language.
+- **Short vibrations** when you switch tabs, flip a switch or type your PIN; a firmer one after a wrong
+  PIN. They follow the phone's own feedback setting (feedbackd): on silent nothing vibrates. The app has
+  no switch of its own for them.
 - **Hidden easter eggs**: vehicles past 10,000 km get a "10,000 km club" badge under the odometer,
   two-strokes a "Two-stroke hero" one.
 
@@ -144,7 +147,7 @@ the release notes, and check where it was built with the [GitHub CLI](https://cl
 
 ## Privacy
 
-RideCtrl has no server of its own and no analytics. It only talks to the servers and services you set up or that the app is for, and sends your data, sign-ins and keys nowhere else.
+RideCtrl never goes online: it has no network code, no server of its own and no analytics. The links on the You page open in your browser, only when you tap them.
 
 ## Security
 
@@ -221,20 +224,16 @@ Native apps for self-hosted services and everyday tools, all with the same desig
 
 RideCtrl for Linux is free software under the GNU General Public License v3 (GPL-3.0-only). See [LICENSE](LICENSE).
 
-## Licence
-
-GPL-3.0, like RideCtrl for Android: see [LICENSE](LICENSE).
-
 ## What can't exist on Phosh
 
 **Hide in screenshots** and **Hide in recent apps**: Wayland compositors give apps no way to keep their
-window out of screenshots or the app switcher, so those two switches are left out. **Exact alarms**
-are an Android permission: reminders are checked once a day from 09:00 (and right after a change to
-your logs), not at a time to the minute. **Battery optimisation advice** ("unrestricted battery use")
-is an Android setting; on Linux RideCtrl keeps running in the background while reminders or automatic
-backups are on, or lets NtfyCtrl wake it. A check that falls while the phone sleeps happens when it
-wakes. **The phone's screen lock for "Forgot PIN?"**: there is no API for apps to ask for it, so the
-reset is confirmed in the app. **Android's share sheet** doesn't exist: exports and backups are saved
-through the file chooser. **Home-screen shortcuts** are the desktop file's actions (`ridectrl --shortcut fuel`,
-`premix`, `temp`). **Per-app language** is an Android setting; RideCtrl follows the phone's
-language. **"Colour from wallpaper"** uses the accent colour chosen in the phone's settings.
+window out of screenshots or the app switcher, so those two switches are left out. **Exact alarms** are
+an Android permission: reminders are checked once a day from 09:00 (and right after a change to your
+logs), not at a time to the minute. **Battery optimisation advice** ("unrestricted battery use") is an
+Android setting; on Linux RideCtrl keeps running in the background while reminders or automatic backups
+are on, or lets NtfyCtrl wake it. A check that falls while the phone sleeps happens when it wakes. **The
+phone's screen lock for "Forgot PIN?"**: there is no API for apps to ask for it, so RideCtrl asks for
+the phone's password. **Android's share sheet** doesn't exist: exports and backups are saved through the
+file chooser. **Home-screen shortcuts** are the desktop file's actions (`ridectrl --shortcut fuel`,
+`premix`, `temp`). **Per-app language** is an Android setting; RideCtrl follows the phone's language.
+**"Colour from wallpaper"** uses the accent colour chosen in the phone's settings.
