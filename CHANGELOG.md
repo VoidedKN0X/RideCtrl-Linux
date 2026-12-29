@@ -4,6 +4,10 @@ What changed in each release of RideCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.RideCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.27 (2026-12-29)
+
+The symbol in the first card on the You page keeps its square; it was drawn stretched.
+
 ## v1.0.26 (2026-12-29)
 
 Long notes: when you typed past the bottom of the screen, the page stayed where it was and you no longer saw what you wrote. Now the page follows the line you type, in the notes and on the specs sheet. In a low window (the phone on its side, with the keyboard open) the tab bar and the Save button step aside, so the field you type in stays readable, and it comes back into sight when you turn the phone. Tested on a PC with the phone's system, at normal and double text size; typing a long note and the update from 1.0.25 with an app PIN, a change of the PIN and a restart were also checked on a Fairphone 6. Not tried on the phone: typing with its own keyboard while it lies on its side.
