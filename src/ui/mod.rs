@@ -1,6 +1,7 @@
 pub mod backup;
 pub mod blurbar;
 pub mod calm;
+pub mod inview;
 pub mod room;
 pub mod camera;
 pub mod charts;

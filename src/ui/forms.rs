@@ -247,6 +247,7 @@ pub fn multiline(form: &Rc<Form>, label_text: &str, value: &str, max: usize, min
         b.append(&tv);
     }
     release_buffer(&tv);
+    crate::ui::widgets::follows_cursor(&tv);
     let fm = form.clone();
     let busy = Rc::new(Cell::new(false));
     tv.buffer().connect_changed(move |buf| {

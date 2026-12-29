@@ -271,6 +271,7 @@ pub fn specs_page(win: &Window, vid: &str) -> adw::NavigationPage {
             tv.buffer().set_text(&existing.value);
             let s2 = save.clone();
             forms::release_buffer(&tv);
+            crate::ui::widgets::follows_cursor(&tv);
             tv.buffer().connect_changed(move |_| s2.set_sensitive(true));
             b.append(&tv);
             col.append(&b);
