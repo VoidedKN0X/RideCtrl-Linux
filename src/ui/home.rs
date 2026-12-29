@@ -98,6 +98,7 @@ pub fn tab_title(title: &str, label_text: Option<&str>) -> gtk::Box {
 
 pub fn page(win: &Window) -> adw::NavigationPage {
     let stack = adw::ViewStack::new();
+    stack.set_vhomogeneous(false);
     let tabs = [("garage", t("Garage"), "ridectrl-scooter-symbolic"), ("tools", t("Tools"), "accessories-calculator-symbolic")];
     let mut headers = vec![];
     for (name, title, icon_name) in tabs.iter().copied() {
@@ -123,6 +124,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     bar_blur.set_halign(gtk::Align::Center);
     bar_blur.set_valign(gtk::Align::End);
     overlay.add_overlay(&bar_blur);
+    crate::ui::room::bar(win.widget(), &bar_blur);
     // RIDECTRL_TEST_FRAMES=12: after 12 s, scrolls the visible list for 4 s and prints the frame times.
     #[cfg(feature = "testhooks")]
     if crate::test_mode() {

@@ -105,6 +105,8 @@ pub fn form_page_with(win: &Window, title: &str, save_label: &str, on_save: impl
     tv.set_content(Some(&scrolled(&body)));
     let clamp = adw::Clamp::builder().maximum_size(640).child(&save).build();
     tv.add_bottom_bar(&clamp);
+    // (With the keyboard open on its side: the whole line that is typed in, and Save again when the keyboard goes.)
+    crate::ui::room::only_with(win.widget(), &clamp);
     let page = adw::NavigationPage::builder().title(title).child(&tv).build();
     (page, form)
 }

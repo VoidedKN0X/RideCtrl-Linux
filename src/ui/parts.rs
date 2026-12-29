@@ -312,6 +312,8 @@ pub fn specs_page(win: &Window, vid: &str) -> adw::NavigationPage {
     let tv = adw::ToolbarView::new();
     tv.add_top_bar(&BackBar::new(t("Specs sheet")).hb);
     tv.set_content(Some(&scrolled(&col)));
-    tv.add_bottom_bar(&adw::Clamp::builder().maximum_size(640).child(&save).build());
+    let foot = adw::Clamp::builder().maximum_size(640).child(&save).build();
+    tv.add_bottom_bar(&foot);
+    crate::ui::room::only_with(win.widget(), &foot);
     adw::NavigationPage::builder().title(t("Specs sheet")).child(&tv).build()
 }
