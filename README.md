@@ -94,6 +94,7 @@ Everything RideCtrl for Android does, on a Linux phone:
 
 Photos come from the file chooser (**Gallery**) or the phone's camera inside RideCtrl
 (**Camera**); they're turned upright, downscaled to at most 2560 px and stored as JPEG.
+They can be JPEG, PNG, TIFF or WebP pictures.
 
 Reminders and automatic backups run in RideCtrl's own background process: while reminders or
 automatic backups are on, RideCtrl keeps running after you close its window and starts with your

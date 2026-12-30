@@ -36,7 +36,7 @@ Large text: what you couldn't read whole is now shown on more lines, tiles and f
 
 ## v1.0.24 (2026-12-27)
 
-The calendar you choose a date in is now in the language of the app; before, its months and weekdays were in English and the week began on Sunday. When you turn on "Unlock with fingerprint" and leave Settings before you touch the reader, the question for your finger ends; before, it went on, and a later touch still turned it on.
+**Better:** The calendar you choose a date in is now in the language of the app; before, its months and weekdays were in English and the week began on Sunday. When you turn on "Unlock with fingerprint" and leave Settings before you touch the reader, the question for your finger ends; before, it went on, and a later touch still turned it on.
 
 Checked on a PC with the phone's system: the calendar in four languages and three text sizes, a fill-up saved under a date in another year, and the fingerprint with a stand-in reader. Checked on a Fairphone 6: the update keeps your PIN, a wrong one is refused, the app locks when another app covers it, choosing a day in another month in the calendar (in English), and the lock page in German with very large text. Not tried: a real finger, a screen reader.
 
@@ -116,7 +116,7 @@ Electric vehicles have their own charging log in kWh, with kWh/100 km and the pr
 
 ## v1.0.9 (2026-12-22)
 
-With NtfyCtrl installed and switched on, RideCtrl no longer stays running for reminders and automatic backups: NtfyCtrl wakes it once a day for them. "Back up to a file" now makes the password-protected backup; the plain .zip is still there as "Back up without a password". Tapping the tab you are on scrolls back to the top; messages at the bottom wrap instead of being cut off.
+**Changed:** With NtfyCtrl installed and switched on, RideCtrl no longer stays running for reminders and automatic backups: NtfyCtrl wakes it once a day for them. "Back up to a file" now makes the password-protected backup; the plain .zip is still there as "Back up without a password". Tapping the tab you are on scrolls back to the top; messages at the bottom wrap instead of being cut off.
 
 ## v1.0.8 (2026-12-18)
 
