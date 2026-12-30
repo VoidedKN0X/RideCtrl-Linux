@@ -281,7 +281,7 @@ pub fn encode_jpeg(img: &Rgba, quality: u8) -> Option<Vec<u8>> {
 }
 
 fn decode(bytes: &[u8]) -> Option<Rgba> {
-    if !crate::jpegxl::opens(bytes) {
+    if !crate::picsize::opens(bytes, crate::picsize::OWN) {
         return None;
     }
     let t = gdk::Texture::from_bytes(&glib::Bytes::from(bytes)).ok()?;
