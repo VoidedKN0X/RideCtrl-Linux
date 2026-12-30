@@ -90,6 +90,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.28" date="2026-12-30">
+      <description>
+        <p>In German, French and very large text, Tyres, Garage, Jetting and the tuning results were wider than the phone, so part of them, buttons included, was off the screen. Long vehicle, part and station names and long titles go on in the next line. In Costs, amounts that would run into each other now stand each on their own line with a lying bar.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/RideCtrl-Linux/releases/tag/v1.0.28</url>
+    </release>
     <release version="1.0.27" date="2026-12-29">
       <description>
         <p>The symbol in the first card on the You page keeps its square; it was drawn stretched.</p>

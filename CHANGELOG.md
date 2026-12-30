@@ -4,6 +4,16 @@ What changed in each release of RideCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.RideCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.28 (2026-12-30)
+
+**Fixed: every page fits the phone in very large text and with long names.** In German, French and very large text, Tyres, Garage, Jetting and the tuning results were wider than the phone, so part of them, buttons included, was off the screen. Long vehicle, part and station names and long titles go on in the next line. In Costs, amounts that would run into each other now stand each on their own line with a lying bar.
+
+**The app lock.** With a keyboard, Enter gives your PIN also when a digit button has the focus; before, it typed that digit. After "Forgot PIN?" and Cancel you can type at once. And "Forgot PIN?" erases nothing any more if you opened the app with your finger while your phone was still asking for its password.
+
+**JPEG XL pictures** and drawings (SVG) are no longer opened as photos: a damaged one could keep the phone busy without end. Photos in JPEG, PNG, TIFF and WebP work as before.
+
+Tested on a PC with the phone's system, with made-up vehicles: 26 pages and 15 forms in German and French in very large text, and with long names in normal and very large text; damaged JPEG XL files as photos of vehicles, mods and documents; the PIN page with a keyboard, upright and on its side; "Forgot PIN?" refused, agreed to, and agreed to after the app was opened by a made-up fingerprint; 100 starts locked and 100 with the lock off. On a Fairphone 6: the update from 1.0.27 with a PIN, "Forgot PIN?" refused, five starts while locked. Not tried: the phone's own password prompt, fingerprint reader and camera.
+
 ## v1.0.27 (2026-12-29)
 
 The symbol in the first card on the You page keeps its square; it was drawn stretched.
