@@ -579,7 +579,9 @@ pub fn economy_page(win: &Window) -> adw::NavigationPage {
             left.append(&gtk::Label::builder().label(format!("{} · {}", plural(segs.len() as i64, "{n} full-tank interval", "{n} full-tank intervals", &[]), fmt.distance(Some(km)))).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["mono", "dim-label"]).build());
             top.append(&left);
             let right = vbox(2);
-            right.append(&ctrl_label(t("Average")));
+            let word = ctrl_label(t("Average"));
+            wrap_when_large(&word);
+            right.append(&word);
             right.append(&gtk::Label::builder().label(fmt.consumption(avg)).xalign(0.0).css_classes(["mono-strong", "accent"]).build());
             top.append(&right);
             stack_when_large(&top);

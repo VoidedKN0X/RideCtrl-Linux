@@ -534,6 +534,17 @@ pub fn stack_when_large(r: &gtk::Box) {
     }
 }
 
+/// A short text beside another one goes on in a second line in large text only. Else it is one whole
+/// line: GTK gives spaced-out letters slightly too little width, and a text that may wrap then breaks.
+pub fn wrap_when_large(l: &gtk::Label) {
+    use gtk::pango::EllipsizeMode as E;
+    l.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+    if let Some(s) = gtk::Settings::default() {
+        s.bind_property("gtk-xft-dpi", l, "wrap").transform_to(move |_, d: i32| Some(large(d))).sync_create().build();
+        s.bind_property("gtk-xft-dpi", l, "ellipsize").transform_to(move |_, d: i32| Some(if large(d) { E::End } else { E::None })).sync_create().build();
+    }
+}
+
 /// Mono status text with its square (StatusTag); [kind] is "", "warning", "error" or "inactive".
 pub fn status_tag(text: &str, kind: &str) -> gtk::Box {
     let b = hbox(8);
@@ -608,7 +619,12 @@ pub fn hero_card(label_text: &str, meta: Option<&str>, content: &impl IsA<gtk::W
     let l = gtk::Label::builder().label(label_text.to_uppercase()).xalign(0.0).hexpand(true).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["mono-strong"]).build();
     top.append(&l);
     if let Some(m) = meta {
-        top.append(&gtk::Label::builder().label(m.to_uppercase()).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).valign(gtk::Align::Start).css_classes(["mono-strong"]).build());
+        let l = gtk::Label::builder().label(m.to_uppercase()).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).valign(gtk::Align::Start).css_classes(["mono-strong"]).build();
+        // (The field of the plate takes any text: a long one mustn't make the page wider than the window.)
+        if m.chars().count() <= 18 {
+            wrap_when_large(&l);
+        }
+        top.append(&l);
     }
     b.append(&top);
     b.append(content);
