@@ -127,7 +127,7 @@ pub fn release_buffer(tv: &gtk::TextView) {
 fn field_box(label_text: &str) -> gtk::Box {
     let b = vbox(0);
     b.add_css_class("field");
-    b.append(&gtk::Label::builder().label(label_text).xalign(0.0).wrap(true).css_classes(["field-label"]).build());
+    b.append(&gtk::Label::builder().label(label_text).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["field-label"]).build());
     b
 }
 
@@ -231,12 +231,14 @@ pub fn multiline(form: &Rc<Form>, label_text: &str, value: &str, max: usize, min
     if let Some(p) = placeholder {
         b.set_tooltip_text(Some(p));
         if value.is_empty() {
-            let hint = gtk::Label::builder().label(p).xalign(0.0).css_classes(["dim-label", "field-hint"]).build();
+            let hint = gtk::Label::builder().label(p).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["dim-label", "field-hint"]).build();
             let ov = gtk::Overlay::new();
             ov.set_child(Some(&tv));
             hint.set_can_target(false);
             hint.set_valign(gtk::Align::Start);
             ov.add_overlay(&hint);
+            // (Large text: the hint takes more lines than the empty field has.)
+            ov.set_measure_overlay(&hint, true);
             let h2 = hint.clone();
             tv.buffer().connect_changed(move |buf| h2.set_visible(buf.char_count() == 0));
             b.append(&ov);
@@ -281,8 +283,8 @@ pub fn picker(label_text: &str, value: &str, icon_name: Option<&str>) -> (gtk::B
     let inner = hbox(8);
     let col = vbox(0);
     col.set_hexpand(true);
-    col.append(&gtk::Label::builder().label(label_text).xalign(0.0).wrap(true).css_classes(["field-label"]).build());
-    let v = gtk::Label::builder().label(value).xalign(0.0).wrap(true).css_classes(["field-value"]).build();
+    col.append(&gtk::Label::builder().label(label_text).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["field-label"]).build());
+    let v = gtk::Label::builder().label(value).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["field-value"]).build();
     col.append(&v);
     inner.append(&col);
     if let Some(i) = icon_name {

@@ -88,9 +88,10 @@ pub fn pick(win: &Window, on: impl Fn(String) + 'static) {
         let Ok(file) = r else { return };
         let Some(path) = file.path() else { return };
         let w2 = w.clone();
-        rt::spawn(move || photos::import_file(&path), move |name| match name {
-            Some(n) => on(n),
-            None => w2.toast(t("Couldn't read that picture")),
+        rt::spawn(move || photos::import_file(&path).ok_or_else(|| crate::jpegxl::file_jpeg_xl(&path)), move |name| match name {
+            Ok(n) => on(n),
+            Err(true) => w2.toast(t("JPEG XL pictures can't be shown")),
+            Err(false) => w2.toast(t("Couldn't read that picture")),
         });
     });
 }

@@ -64,6 +64,32 @@ fn show(cr: &cairo::Context, l: &pango::Layout, x: f64, y: f64) {
     pangocairo::functions::show_layout(cr, l);
 }
 
+/// Gives a chart another height, after the drawing that found out.
+fn tall(w: &gtk::DrawingArea, height: i32) {
+    if w.content_height() != height {
+        let w = w.clone();
+        gtk::glib::idle_add_local_once(move || {
+            w.set_content_height(height);
+            w.set_size_request(-1, height);
+        });
+    }
+}
+
+/// A lying bar with round ends.
+fn pill(cr: &cairo::Context, x: f64, y: f64, width: f64, height: f64) {
+    if width <= 0.0 {
+        return;
+    }
+    let r = (height / 2.0).min(width / 2.0);
+    cr.new_sub_path();
+    cr.arc(x + width - r, y + r, r, -std::f64::consts::FRAC_PI_2, 0.0);
+    cr.arc(x + width - r, y + height - r, r, 0.0, std::f64::consts::FRAC_PI_2);
+    cr.arc(x + r, y + height - r, r, std::f64::consts::FRAC_PI_2, std::f64::consts::PI);
+    cr.arc(x + r, y + r, r, std::f64::consts::PI, 1.5 * std::f64::consts::PI);
+    cr.close_path();
+    let _ = cr.fill();
+}
+
 fn area(height: i32) -> gtk::DrawingArea {
     let a = gtk::DrawingArea::builder().hexpand(true).content_height(height).css_classes(["chart"]).build();
     a.set_size_request(-1, height);
@@ -252,7 +278,8 @@ pub fn time_chart(points: Vec<(Date, f64)>, average: Option<f64>, average_label:
     a
 }
 
-/// A bar chart with a label under each bar and the value on top.
+/// A bar chart with a label under each bar and the value on top; when the values would run into each other (large text,
+/// large amounts) every bar lies on a line of its own, under its label and value.
 pub fn bar_chart(bars: Vec<(String, f64)>, label_for: impl Fn(f64) -> String + 'static) -> gtk::DrawingArea {
     let a = area(190);
     a.add_css_class("chart-fill");
@@ -266,6 +293,27 @@ pub fn bar_chart(bars: Vec<(String, f64)>, label_for: impl Fn(f64) -> String + '
         let hi = if hi > 0.0 { hi } else { 1.0 };
         let (bottom, top_pad) = (line_height(w).max(18.0) + 4.0, line_height(w).max(18.0) + 2.0);
         let slot = width / bars.len() as f64;
+        if bars.len() <= 8 && bars.iter().any(|(_, v)| size(&layout(w, &label_for(*v), 8.5, true, false)).0 > slot - 4.0) {
+            let lh = line_height(w).max(18.0);
+            let each = lh + 22.0;
+            tall(w, (each * bars.len() as f64).ceil() as i32);
+            for (i, (lbl, v)) in bars.iter().enumerate() {
+                let y = each * i as f64;
+                let vt = layout(w, &label_for(*v), 8.5, true, false);
+                let vw = size(&vt).0;
+                set(cr, p.text, 1.0);
+                show(cr, &vt, width - vw, y);
+                let lt = layout(w, lbl, 8.5, true, false);
+                lt.set_width((((width - vw - 10.0).max(0.0)) * pango::SCALE as f64) as i32);
+                lt.set_ellipsize(pango::EllipsizeMode::End);
+                set(cr, p.muted, 1.0);
+                show(cr, &lt, 0.0, y);
+                set(cr, p.accent, 1.0);
+                pill(cr, 0.0, y + lh + 3.0, (*v / hi * width).max(if *v > 0.0 { 4.0 } else { 0.0 }), 8.0);
+            }
+            return;
+        }
+        tall(w, 190);
         let bw = (slot * 0.62).min(46.0);
         let h = height - bottom - top_pad;
         for (i, (lbl, v)) in bars.iter().enumerate() {
@@ -351,6 +399,9 @@ pub fn ring(fraction: f64, value: String, unit: Option<String>, label: String) -
         ll.set_width((inner * pango::SCALE as f64) as i32);
         ll.set_alignment(pango::Alignment::Center);
         ll.set_wrap(pango::WrapMode::WordChar);
+        // (A long name stays inside the ring.)
+        ll.set_height(-3);
+        ll.set_ellipsize(pango::EllipsizeMode::End);
         let (vw, vh) = size(&vl);
         let uw = ul.as_ref().map(|u| size(u).0 + 2.0).unwrap_or(0.0);
         let (_, lh) = size(&ll);

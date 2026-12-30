@@ -121,6 +121,7 @@
 "Cost per distance": "Coût par distance",
 "Costs": "Coûts",
 "Couldn't make the report": "Impossible de créer le rapport",
+"JPEG XL pictures can't be shown": "Les images JPEG XL ne peuvent pas être affichées",
 "Couldn't read that picture": "Impossible de lire cette image",
 "Couldn't save the PIN. Try again.": "Impossible d'enregistrer le code PIN. Réessayez.",
 "Couldn't save the file": "Impossible d'enregistrer le fichier",
@@ -710,5 +711,7 @@
 "Previous month": "Mois précédent",
 "Next month": "Mois suivant",
 "Next year": "Année suivante",
-"Today": "Aujourd’hui"
+"Today": "Aujourd’hui",
+"Confirm with your phone's password": "Confirmez avec le mot de passe de votre téléphone",
+"Couldn't confirm it's you. Nothing was deleted.": "Impossible de confirmer que c'est vous. Rien n'a été supprimé."
 }

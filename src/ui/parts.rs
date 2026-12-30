@@ -146,7 +146,7 @@ pub fn mods_page(win: &Window, vid: &str) -> adw::NavigationPage {
                 head.push(fmt.distance(Some(o)));
             }
             c.append(&ctrl_label(&head.join(" · ")));
-            c.append(&gtk::Label::builder().label(&m.title).xalign(0.0).wrap(true).css_classes(["heading"]).build());
+            c.append(&gtk::Label::builder().label(&m.title).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["heading"]).build());
             if !m.description.is_empty() {
                 let l = label(&m.description, &[]);
                 l.set_lines(3);

@@ -62,7 +62,7 @@ pub fn start(width: i32, height: i32, on_frame: impl Fn(Arc<Rgba>) + Send + Sync
     let on_frame = Arc::new(on_frame);
     if let Ok(f) = crate::hook!("RIDECTRL_CAM_FILE") {
         gst::init().ok()?;
-        let bytes = std::fs::read(f).ok()?;
+        let bytes = std::fs::read(f).ok().filter(|b| crate::jpegxl::opens(b))?;
         let tex = gtk::gdk::Texture::from_bytes(&gtk::glib::Bytes::from(&bytes)).ok()?;
         let mut dl = gtk::gdk::TextureDownloader::new(&tex);
         dl.set_format(gtk::gdk::MemoryFormat::R8g8b8a8);

@@ -27,6 +27,7 @@ pub mod photos;
 pub mod ridelogs;
 pub mod settings;
 pub mod sheet;
+pub mod title_slot;
 pub mod tools;
 pub mod widgets;
 pub mod window;

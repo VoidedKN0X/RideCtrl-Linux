@@ -121,6 +121,7 @@
 "Cost per distance": "Kost per afstand",
 "Costs": "Kosten",
 "Couldn't make the report": "Het verslag kon niet gemaakt worden",
+"JPEG XL pictures can't be shown": "JPEG XL-afbeeldingen kunnen niet worden getoond",
 "Couldn't read that picture": "Die afbeelding kon niet gelezen worden",
 "Couldn't save the PIN. Try again.": "De pincode kon niet bewaard worden. Probeer opnieuw.",
 "Couldn't save the file": "Het bestand kon niet bewaard worden",
@@ -710,5 +711,7 @@
 "Previous month": "Vorige maand",
 "Next month": "Volgende maand",
 "Next year": "Volgend jaar",
-"Today": "Vandaag"
+"Today": "Vandaag",
+"Confirm with your phone's password": "Bevestig met het wachtwoord van je telefoon",
+"Couldn't confirm it's you. Nothing was deleted.": "Kon niet bevestigen dat jij het bent. Er is niets verwijderd."
 }

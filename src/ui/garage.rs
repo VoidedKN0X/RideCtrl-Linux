@@ -75,9 +75,9 @@ fn build(win: &Window, col: &gtk::Box, trailing: &gtk::Box) {
         (None, None) => t("No maintenance due yet").to_string(),
         (None, Some(d)) => f("Next up: {item}", &[("item", &d.item.name)]),
     };
-    hero.append(&gtk::Label::builder().label(&line).justify(gtk::Justification::Center).wrap(true).css_classes(["hero-line"]).build());
+    hero.append(&gtk::Label::builder().label(&line).justify(gtk::Justification::Center).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["hero-line"]).build());
     let sub: Vec<&str> = [Some(first.name.as_str()), Some(first.plate.as_str()).filter(|p| !p.is_empty())].into_iter().flatten().collect();
-    hero.append(&gtk::Label::builder().label(sub.join(", ")).justify(gtk::Justification::Center).wrap(true).css_classes(["dim-label"]).build());
+    hero.append(&gtk::Label::builder().label(sub.join(", ")).justify(gtk::Justification::Center).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["dim-label"]).build());
     let (w, id) = (win.clone(), first.id.clone());
     let hb = gtk::Button::builder().child(&hero).css_classes(["flat", "ring-button"]).build();
     hb.connect_clicked(move |_| w.push(&vehicle_page(&w, &id)));
@@ -175,7 +175,7 @@ fn dashboard(win: &Window, col: &gtk::Box, id: &str, title: &BackBar, show_vin: 
         badges.push(t("💨 Two-stroke hero"));
     }
     if !badges.is_empty() {
-        left.append(&gtk::Label::builder().label(badges.join("  ·  ")).xalign(0.0).wrap(true).css_classes(["accent", "caption-heading"]).build());
+        left.append(&gtk::Label::builder().label(badges.join("  ·  ")).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["accent", "caption-heading"]).build());
     }
     inner.append(&left);
     let hero = hero_card(&hero_label, Some(&v.plate).filter(|p| !p.is_empty()).map(|x| x.as_str()), &inner);
@@ -220,8 +220,8 @@ fn dashboard(win: &Window, col: &gtk::Box, id: &str, title: &BackBar, show_vin: 
         let r = hbox(8);
         let c = vbox(0);
         c.set_hexpand(true);
-        c.append(&gtk::Label::builder().label(&d.item.name).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).build());
-        c.append(&gtk::Label::builder().label(due_line(&fmt, d)).xalign(0.0).wrap(true).css_classes(["mono", "dim-label"]).build());
+        c.append(&gtk::Label::builder().label(&d.item.name).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).build());
+        c.append(&gtk::Label::builder().label(due_line(&fmt, d)).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["mono", "dim-label"]).build());
         r.append(&c);
         r.append(&due_tag(d.state));
         mc.append(&r);

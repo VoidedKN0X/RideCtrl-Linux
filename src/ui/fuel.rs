@@ -104,7 +104,7 @@ fn build(win: &Window, col: &gtk::Box, vid: &str, yearly: &Rc<Cell<bool>>) {
         let l = ctrl_label(if is_yearly { t("Spend per year") } else { t("Spend per month") });
         l.set_hexpand(true);
         head.append(&l);
-        head.append(&gtk::Label::builder().label(t("Tap to switch")).xalign(1.0).justify(gtk::Justification::Right).wrap(true).css_classes(["mono", "dim-label"]).build());
+        head.append(&gtk::Label::builder().label(t("Tap to switch")).xalign(1.0).justify(gtk::Justification::Right).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["mono", "dim-label"]).build());
         c.append(&head);
         let fm = fmt.clone();
         let bars = spend.into_iter().map(|(k, v)| (if is_yearly { k } else { k.chars().skip(5).collect() }, v)).collect();

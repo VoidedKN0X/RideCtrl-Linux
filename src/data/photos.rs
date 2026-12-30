@@ -281,6 +281,9 @@ pub fn encode_jpeg(img: &Rgba, quality: u8) -> Option<Vec<u8>> {
 }
 
 fn decode(bytes: &[u8]) -> Option<Rgba> {
+    if !crate::jpegxl::opens(bytes) {
+        return None;
+    }
     let t = gdk::Texture::from_bytes(&glib::Bytes::from(bytes)).ok()?;
     let img = texture_rgba(&t);
     Some(orient(img, exif_orientation(bytes)))

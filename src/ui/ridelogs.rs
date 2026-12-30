@@ -83,9 +83,9 @@ pub fn jetting_page(win: &Window, vid: &str) -> adw::NavigationPage {
         let cur = &periods[0];
         let c = vbox(6);
         c.append(&ctrl_label(&f("In use since {date}", &[("date", &fmt.date(Some(&cur.entry.date)))])));
-        c.append(&gtk::Label::builder().label(jets_line(&cur.entry)).xalign(0.0).wrap(true).css_classes(["title-3"]).build());
+        c.append(&gtk::Label::builder().label(jets_line(&cur.entry)).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["title-3"]).build());
         c.append(&label(&f("Plug: {colour}", &[("colour", &labels::plug(cur.entry.plug_colour))]), &[]));
-        c.append(&gtk::Label::builder().label(temps_line(&fmt, cur.temps)).xalign(0.0).wrap(true).css_classes(["mono", "dim-label"]).build());
+        c.append(&gtk::Label::builder().label(temps_line(&fmt, cur.temps)).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["mono", "dim-label"]).build());
         let (w2, id2, eid) = (w.clone(), id.clone(), cur.entry.id.clone());
         col.append(&card_button(&c, move || jetting_edit(&w2, &id2, Some(&eid))));
         let (g, lb) = list_group(Some(t("Settings")), Some(t("Temperature readings count for a setting from its date until the date of the next one.")));
@@ -218,9 +218,9 @@ pub fn tyres_page(win: &Window, vid: &str) -> adw::NavigationPage {
                 None => c.append(&label(t("No fitted tyre logged yet."), &["dim-label"])),
                 Some(ft) => {
                     let bm: Vec<&str> = [ft.brand.as_str(), ft.model.as_str()].into_iter().filter(|x| !x.is_empty()).collect();
-                    c.append(&gtk::Label::builder().label(if bm.is_empty() { t("Tyre").to_string() } else { bm.join(" ") }).xalign(0.0).wrap(true).css_classes(["title-3"]).build());
+                    c.append(&gtk::Label::builder().label(if bm.is_empty() { t("Tyre").to_string() } else { bm.join(" ") }).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["title-3"]).build());
                     if !ft.size.is_empty() {
-                        c.append(&gtk::Label::builder().label(&ft.size).xalign(0.0).css_classes(["mono", "dim-label"]).build());
+                        c.append(&gtk::Label::builder().label(&ft.size).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["mono", "dim-label"]).build());
                     }
                     let mut line = vec![f("Fitted {date}", &[("date", &fmt.date(Some(&ft.date)))])];
                     if let Some(k) = s.km_on_tyre {
@@ -246,7 +246,7 @@ pub fn tyres_page(win: &Window, vid: &str) -> adw::NavigationPage {
                     f("Last check {date}: {values}", &[("date", &fmt.date(Some(&ch.date))), ("values", &what)])
                 }
             };
-            c.append(&gtk::Label::builder().label(check_text).xalign(0.0).wrap(true).css_classes(["mono", "dim-label"]).build());
+            c.append(&gtk::Label::builder().label(check_text).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["mono", "dim-label"]).build());
             let btns = hbox(10);
             btns.set_homogeneous(true);
             btns.set_margin_top(6);
@@ -254,6 +254,13 @@ pub fn tyres_page(win: &Window, vid: &str) -> adw::NavigationPage {
             btns.append(&secondary_button(t("Log a check"), move || tyre_edit(&w2, &id2, None, Some(pos), Some(TyreEvent::Check))));
             let (w2, id2) = (w.clone(), id.clone());
             btns.append(&secondary_button(t("New tyre fitted"), move || tyre_edit(&w2, &id2, None, Some(pos), Some(TyreEvent::Fitted))));
+            // (Below each other when there is no room for both, on two lines when one alone is too wide.)
+            let mut b = btns.first_child();
+            while let Some(x) = b {
+                b = x.next_sibling();
+                crate::ui::fit::button(x.downcast_ref().unwrap());
+            }
+            crate::ui::fit::row(&btns);
             c.append(&btns);
             col.append(&c);
         }

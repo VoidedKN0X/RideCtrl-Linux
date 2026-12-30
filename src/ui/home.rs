@@ -92,7 +92,7 @@ pub fn tab_title(title: &str, label_text: Option<&str>) -> gtk::Box {
     if let Some(l) = label_text {
         b.append(&ctrl_label(l));
     }
-    b.append(&gtk::Label::builder().label(title).xalign(0.0).css_classes(["tab-title"]).wrap(true).build());
+    b.append(&gtk::Label::builder().label(title).xalign(0.0).css_classes(["tab-title"]).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).build());
     b
 }
 
@@ -157,7 +157,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     // for long runs (soak.rs). "tab:<name>" picks a tab, the rest are RIDECTRL_PAGE screens.
     #[cfg(feature = "testhooks")]
     {
-        let steps = ["tab:garage", "tab:tools", "you", "settings", "backup", "premix", "economy", "parts", "addvehicle"]
+        let steps = ["tab:garage", "tab:tools", "you", "settings", "backup", "premix", "economy", "parts", "addvehicle", "vehicle:0", "fuel:0", "maintenance:0", "mods:0", "specs:0", "temps:0", "odometer:0", "docs:0", "notes:0", "costs:0", "jetting:0", "tyres:0", "checklist:0", "checklistedit:0", "editvehicle:0", "addfuel:0", "service:0"]
             .into_iter()
             .map(|t| {
                 let w = win.clone();
