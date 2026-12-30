@@ -59,7 +59,14 @@ pub fn on_wake(_trigger: crate::ntfyctrl::Trigger, work: crate::ntfyctrl::Work) 
     // The logs may still be loading in a process that has just started: then the first tick does it.
     if store::ready() {
         tick();
+    } else if store::waiting() {
+        not_yet();
     }
+}
+
+/// The logs can't be read yet, as the keyring doesn't answer: a process that NtfyCtrl woke isn't kept for that.
+pub fn not_yet() {
+    woken_done();
 }
 
 fn woken_done() {

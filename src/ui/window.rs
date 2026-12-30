@@ -20,6 +20,8 @@ struct Inner {
     nav: adw::NavigationView,
     toasts: adw::ToastOverlay,
     pending: RefCell<Vec<String>>,
+    /// The page that says the keyring doesn't answer is there.
+    told: std::cell::Cell<bool>,
     select_tab: RefCell<Option<Rc<dyn Fn(&str)>>>,
 }
 
@@ -57,7 +59,7 @@ impl Window {
                 lock::here();
             }
         });
-        let this = Self(Rc::new(Inner { win, nav, toasts, pending: RefCell::new(vec![]), select_tab: RefCell::new(None) }));
+        let this = Self(Rc::new(Inner { win, nav, toasts, pending: RefCell::new(vec![]), told: Default::default(), select_tab: RefCell::new(None) }));
         CURRENT.with(|c| c.replace(Some(this.clone())));
         this
     }
@@ -150,9 +152,18 @@ impl Window {
         tell_unreadable(&self.0.win);
     }
 
+    /// The keyring didn't answer: the page says so, once.
+    pub fn waits(&self) {
+        if self.0.told.replace(store::silent()) != store::silent() {
+            self.show_main();
+        }
+    }
+
     pub fn show_main(&self) {
         self.0.select_tab.replace(None);
-        let root = if !store::ready() {
+        let root = if store::waiting() {
+            waiting_page(self)
+        } else if !store::ready() {
             loading_page()
         } else if store::unreadable() {
             unreadable_page(self)
@@ -234,6 +245,24 @@ impl Window {
 fn loading_page() -> adw::NavigationPage {
     let s = adw::Spinner::builder().width_request(32).height_request(32).halign(gtk::Align::Center).valign(gtk::Align::Center).build();
     adw::NavigationPage::builder().title("RideCtrl").child(&s).build()
+}
+
+/// The logs are encrypted and the keyring that keeps their key hasn't answered: they open by themselves when it does.
+fn waiting_page(win: &Window) -> adw::NavigationPage {
+    let w = win.clone();
+    let (text, again): (&str, Option<(&str, Box<dyn Fn()>)>) = if store::silent() {
+        let again = move || {
+            let w2 = w.clone();
+            store::retry(move || w2.show_main());
+            w.show_main();
+        };
+        (t("This phone's keyring isn't answering, and it keeps the key to your logs and photos. Nothing is lost: RideCtrl goes on by itself when the keyring answers."), Some((t("Try again"), Box::new(again))))
+    } else {
+        // (Its password question is up.)
+        (t("It keeps the key to your logs and photos and hasn't answered yet. Nothing is lost: RideCtrl goes on by itself when it answers."), None)
+    };
+    let mv = message_view("system-lock-screen-symbolic", t("Waiting for the keyring"), Some(text), again);
+    adw::NavigationPage::builder().title("RideCtrl").child(&mv).build()
 }
 
 /// The saved logs are encrypted and can't be opened. Nothing was deleted or changed: say so, offer

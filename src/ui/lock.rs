@@ -350,7 +350,7 @@ fn unlock(win: &Window) {
     crate::ui::cover::hide(win.widget());
     win.unlocked();
     // The keyring was silent at the start and has answered by now: the logs may open too.
-    if crate::data::store::unreadable() {
+    if crate::data::store::unreadable() || crate::data::store::waiting() {
         let w = win.clone();
         crate::data::store::retry(move || w.show_main());
     }

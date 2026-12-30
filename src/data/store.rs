@@ -21,6 +21,10 @@ use crate::data::paths;
 static DATA: Mutex<Option<Arc<AppData>>> = Mutex::new(None);
 static READY: AtomicBool = AtomicBool::new(false);
 static UNREADABLE: AtomicBool = AtomicBool::new(false);
+/// Not read yet, as the keyring hasn't answered.
+static WAITING: AtomicBool = AtomicBool::new(false);
+/// It was asked and didn't (its password question, if any, is gone).
+static SILENT: AtomicBool = AtomicBool::new(false);
 static GENERATION: AtomicU64 = AtomicU64::new(0);
 /// A change not written yet.
 static DIRTY: AtomicBool = AtomicBool::new(false);
@@ -44,6 +48,27 @@ pub fn ready() -> bool {
     READY.load(Ordering::SeqCst)
 }
 
+/// The logs aren't there yet because the keyring takes its time (it may be asking for its password).
+pub fn waiting() -> bool {
+    WAITING.load(Ordering::SeqCst) && !ready()
+}
+
+/// [waiting], and the keyring's question was refused or ran out, or it isn't there at all.
+pub fn silent() -> bool {
+    SILENT.load(Ordering::SeqCst)
+}
+
+/// The keyring didn't answer, which says nothing about encrypted logs: they may open in a moment. (With an answer they
+/// open, or the key is gone or doesn't fit: only then there is a "Start empty".)
+fn must_wait(sealed: bool, key: &Result<Option<[u8; 32]>, keys::NoAnswer>) -> bool {
+    sealed && *key == Err(keys::NoAnswer::Silent)
+}
+
+/// Reading the logs takes longer than it does with a keyring that answers at once.
+pub fn set_waiting() {
+    WAITING.store(true, Ordering::SeqCst);
+}
+
 /// Every log that was ever saved here is known: what isn't in the logs may be deleted.
 pub fn complete() -> bool {
     !unreadable() && intact::complete(&file()) && all_known(&paths::files_dir())
@@ -59,12 +84,11 @@ fn decode(bytes: &[u8]) -> Option<AppData> {
 }
 
 /// The contents of a sealed or ordinary store file, or None when it's sealed and can't be opened.
-fn plain_of(bytes: Vec<u8>) -> Option<Vec<u8>> {
+fn plain_of(bytes: Vec<u8>, key: Option<[u8; 32]>) -> Option<Vec<u8>> {
     if !keys::is_sealed(&bytes) {
         return Some(bytes);
     }
-    let key = keys::get(false)?;
-    keys::open(&key, &bytes)
+    keys::open(&key?, &bytes)
 }
 
 /// The encrypted logs as they are on the disk now, if they are.
@@ -111,10 +135,10 @@ fn delete_logs(dir: &Path) -> bool {
 }
 
 /// When data.json is missing, puts back the newest save left as data.json.tmp, if it opens.
-fn recover_missing(f: &Path) {
+fn recover_missing(f: &Path, key: Option<[u8; 32]>) {
     let tmp = f.with_file_name(TMP);
     let Ok(bytes) = std::fs::read(&tmp) else { return };
-    if plain_of(bytes).and_then(|p| decode(&p)).is_some() {
+    if plain_of(bytes, key).and_then(|p| decode(&p)).is_some() {
         let _ = std::fs::rename(&tmp, f);
     }
 }
@@ -122,10 +146,11 @@ fn recover_missing(f: &Path) {
 /// Reads the store. None means it's encrypted and can't be opened; it is left untouched. An
 /// ordinary or opened file that doesn't read as logs is kept aside and the store starts empty.
 /// With [migrate] (the one load at start) an ordinary file is then replaced by its sealed copy.
-fn load(migrate: bool) -> Option<AppData> {
+/// [key] was asked for before WRITE_LOCK was taken: nobody waits for that behind the keyring's question.
+fn load(migrate: bool, key: Option<[u8; 32]>) -> Option<AppData> {
     let f = file();
     if migrate && !f.exists() {
-        recover_missing(&f);
+        recover_missing(&f, key);
     }
     if !f.exists() {
         return Some(AppData::new());
@@ -133,21 +158,21 @@ fn load(migrate: bool) -> Option<AppData> {
     // (There, but it can't be read: never taken for "no logs".)
     let Some(bytes) = intact::bytes(&f).ok()? else { return Some(AppData::new()) };
     let sealed = keys::is_sealed(&bytes);
-    let plain = plain_of(bytes)?;
+    let plain = plain_of(bytes, key)?;
     // What can't be read costs only itself, and a copy of the whole file is kept.
     let (data, state) = intact::parse::<AppData>(&f, &plain);
     match state {
         intact::State::Untouchable => return None,
         intact::State::Damaged => {
             if migrate && let Ok(j) = serde_json::to_vec(&data) {
-                let _ = write_logs(&f, j);
+                let _ = write_logs(&f, j, key);
             }
             return Some(data);
         }
         _ => {}
     }
     if migrate && !sealed {
-        match keys::get(true) {
+        match key {
             Some(key) => _ = seal_in_place(&key, &f, &plain),
             None => keys::later(seal_now),
         }
@@ -156,8 +181,7 @@ fn load(migrate: bool) -> Option<AppData> {
 }
 
 /// Writes [plain] encrypted; without a key as an ordinary file, encrypted as soon as the keyring answers.
-fn write_logs(f: &Path, plain: Vec<u8>) -> bool {
-    let key = keys::get(true);
+fn write_logs(f: &Path, plain: Vec<u8>, key: Option<[u8; 32]>) -> bool {
     if key.is_none() {
         keys::later(seal_now);
     }
@@ -208,15 +232,38 @@ fn seal_in_place(key: &[u8; 32], f: &Path, plain: &[u8]) -> bool {
     ok
 }
 
-/// Loads the logs (on a worker thread; it may ask the keyring).
-pub fn open() {
+/// The logs on the disk, or an unfinished save of them, are encrypted.
+fn sealed_on_disk() -> bool {
+    [FILE, TMP].iter().any(|n| std::fs::read(paths::files_dir().join(n)).is_ok_and(|b| keys::is_sealed(&b)))
+}
+
+/// Loads the logs (on a worker thread; it may ask the keyring). False: they are encrypted and the keyring didn't
+/// answer, which says nothing about them; try again later.
+pub fn open() -> bool {
+    let read = || ready() && !unreadable();
+    if read() {
+        return true;
+    }
+    let sealed = sealed_on_disk();
+    let there = sealed || file().exists();
+    let key = if there { keys::find(!sealed) } else { Ok(None) };
+    if must_wait(sealed, &key) {
+        SILENT.store(true, Ordering::SeqCst);
+        set_waiting();
+        return false;
+    }
     let _w = WRITE_LOCK.lock().unwrap();
-    let loaded = load(true);
+    // (Read by "Try again" meanwhile.)
+    if read() {
+        return true;
+    }
+    let loaded = load(true, key.ok().flatten());
     UNREADABLE.store(loaded.is_none(), Ordering::SeqCst);
     if let Some(d) = loaded {
         *DATA.lock().unwrap() = Some(Arc::new(d));
     }
     READY.store(true, Ordering::SeqCst);
+    true
 }
 
 /// The saved logs read straight from disk (the background checks), or None when they can't be opened.
@@ -224,8 +271,9 @@ pub fn read_saved() -> Option<AppData> {
     if ready() && !unreadable() {
         return Some((*data()).clone());
     }
+    let key = if sealed_on_disk() { keys::get(false) } else { None };
     let _w = WRITE_LOCK.lock().unwrap();
-    load(false)
+    load(false, key)
 }
 
 fn writer() -> &'static std::sync::mpsc::Sender<u64> {
@@ -249,6 +297,10 @@ fn writer() -> &'static std::sync::mpsc::Sender<u64> {
 
 /// Writes the logs as they are now.
 fn persist() {
+    if unreadable() || !ready() {
+        return;
+    }
+    let key = keys::get(true);
     let _w = WRITE_LOCK.lock().unwrap();
     // Never before the logs were read, nor over logs that can't be opened.
     if unreadable() || !ready() {
@@ -257,7 +309,7 @@ fn persist() {
     // (In this order: a change made from here on is either in what is read now, or counts as unsaved again.)
     DIRTY.store(false, Ordering::SeqCst);
     let Ok(plain) = serde_json::to_vec(&*data()) else { return };
-    if !write_logs(&file(), plain) {
+    if !write_logs(&file(), plain, key) {
         // Only in memory: tried again at the next change and before quitting, and you are told.
         DIRTY.store(true, Ordering::SeqCst);
         crate::events::send(crate::events::Event::NotSaved);
@@ -301,12 +353,15 @@ fn changed() {
     crate::bg::data_changed();
 }
 
-/// Tries to open the saved logs again, after [unreadable].
+/// Tries to open the saved logs again, after [unreadable] or while [waiting].
 pub fn retry(done: impl FnOnce() + 'static) {
+    // (The keyring may show its password question again.)
+    crate::data::guard::ask_again();
+    SILENT.store(false, Ordering::SeqCst);
     crate::rt::spawn(
         || {
             keys::reset();
-            open();
+            open()
         },
         move |_| {
             crate::events::emit(crate::events::Event::Data);
@@ -379,6 +434,21 @@ fn aside_files(dir: &Path) -> std::io::Result<Vec<PathBuf>> {
 mod tests {
     use super::*;
     use std::os::unix::fs::PermissionsExt;
+
+    #[test]
+    fn a_silent_keyring_says_nothing_about_the_logs() {
+        let k = [7u8; 32];
+        let logs = keys::seal(&k, b"{}").unwrap();
+        let state = |key: Result<Option<[u8; 32]>, keys::NoAnswer>| (must_wait(true, &key), plain_of(logs.clone(), key.ok().flatten()).is_some());
+        assert_eq!(state(Err(keys::NoAnswer::Silent)), (true, false));
+        // It answers: there is no key, or no key of ours, or one that doesn't fit, or the right one.
+        for key in [Ok(None), Err(keys::NoAnswer::NotAKey), Ok(Some([8; 32]))] {
+            assert_eq!(state(key), (false, false), "{key:?}");
+        }
+        assert_eq!(state(Ok(Some(k))), (false, true));
+        // What isn't encrypted needs no key.
+        assert!(!must_wait(false, &Err(keys::NoAnswer::Silent)));
+    }
 
     /// A folder with [files] in it, that goes at the end. Files are refused as they are for an ordinary user, also
     /// when the tests run as root.

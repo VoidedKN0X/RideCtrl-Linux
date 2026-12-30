@@ -66,6 +66,38 @@ pub fn exe_path() -> String {
     if cur.is_empty() { "ridectrl".to_string() } else { cur }
 }
 
+/// Reads the logs, and goes on asking a keyring that doesn't answer (without another question about its password, see
+/// guard.rs), in [wait] seconds and then less often.
+fn read_logs(wait: u32) {
+    rt::spawn(data::store::open, move |there| {
+        if !there {
+            bg::not_yet();
+            if let Some(w) = ui::window::Window::current() {
+                w.waits();
+            }
+            glib::timeout_add_seconds_local_once(wait, move || read_logs((wait * 2).min(30)));
+            return;
+        }
+        events::emit(events::Event::Data);
+        bg::start();
+        if let Some(w) = ui::window::Window::current() {
+            w.data_ready();
+        }
+        // Photos nothing refers to any more go; photos from before encryption are sealed now.
+        // Never with logs that couldn't be opened: the photos must survive for a restore.
+        if !data::store::unreadable() {
+            let d = data::store::data();
+            std::thread::spawn(move || {
+                // (Nor with logs of which a part couldn't be read.)
+                if !d.vehicles.is_empty() && data::store::complete() {
+                    data::photos::sweep(&d.photo_names());
+                }
+                data::photos::seal_all();
+            });
+        }
+    });
+}
+
 fn main() -> glib::ExitCode {
     // The main thread owns the main context from here on: a thread that is ready before run() starts would take it otherwise, and the app wouldn't open.
     let context = gtk::glib::MainContext::default();
@@ -112,23 +144,14 @@ fn main() -> glib::ExitCode {
         // Kept running from the start while reminders or automatic backups need it (--background).
         bg::update();
         // The logs are read on a worker thread (the keyring may take a moment).
-        rt::spawn(data::store::open, |_| {
-            events::emit(events::Event::Data);
-            bg::start();
-            if let Some(w) = ui::window::Window::current() {
-                w.data_ready();
-            }
-            // Photos nothing refers to any more go; photos from before encryption are sealed now.
-            // Never with logs that couldn't be opened: the photos must survive for a restore.
-            if !data::store::unreadable() {
-                let d = data::store::data();
-                std::thread::spawn(move || {
-                    // (Nor with logs of which a part couldn't be read.)
-                    if !d.vehicles.is_empty() && data::store::complete() {
-                        data::photos::sweep(&d.photo_names());
-                    }
-                    data::photos::seal_all();
-                });
+        read_logs(3);
+        // Mostly they are there before anything could be read.
+        glib::timeout_add_local_once(std::time::Duration::from_secs(1), || {
+            if !data::store::ready() {
+                data::store::set_waiting();
+                if let Some(w) = ui::window::Window::current() {
+                    w.show_main();
+                }
             }
         });
     });

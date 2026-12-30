@@ -45,6 +45,8 @@
  "{percent}% of the interval used": "{percent}% van het interval gebruikt",
  "{value} bar": "{value} bar",
  "{vehicle} · {year}": "{vehicle} · {year}",
+ "It keeps the key to your logs and photos and hasn't answered yet. Nothing is lost: RideCtrl goes on by itself when it answers.": "Die bewaart de sleutel van je logboeken en foto's en heeft nog niet geantwoord. Er is niets kwijt: RideCtrl gaat vanzelf verder zodra hij antwoordt.",
+ "This phone's keyring isn't answering, and it keeps the key to your logs and photos. Nothing is lost: RideCtrl goes on by itself when the keyring answers.": "De sleutelbos van deze telefoon antwoordt niet, en die bewaart de sleutel van je logboeken en foto's. Er is niets verloren: RideCtrl gaat vanzelf verder als de sleutelbos antwoordt.",
  "Waiting for the keyring": "Wachten op de sleutelbos",
  "It isn't clear whether the app lock is on, because its file couldn't be read. This phone's keyring knows, and RideCtrl goes on by itself as soon as it answers.": "Het is niet duidelijk of de app-vergrendeling aanstaat, omdat het bestand ervan niet gelezen kon worden. De sleutelbos van deze telefoon weet het, en RideCtrl gaat vanzelf verder zodra die antwoordt.",
  "This couldn't be saved. Is this phone's storage full?": "Dit kon niet worden opgeslagen. Is de opslag van deze telefoon vol?",

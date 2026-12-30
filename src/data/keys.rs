@@ -8,7 +8,8 @@
 //! A new key is only made when the keyring answered and has none; when the keyring can't be
 //! reached (or is locked), there is no key for now and nothing is overwritten.
 
-use std::sync::Mutex;
+use std::sync::{Mutex, MutexGuard, TryLockError};
+use std::time::{Duration, Instant};
 
 use aes_gcm::aead::{Aead, KeyInit, Payload};
 use rand::RngCore;
@@ -22,13 +23,24 @@ static KEY: Mutex<Option<[u8; 32]>> = Mutex::new(None);
 /// may ask together, and a second new key would replace the first.
 static GETTING: Mutex<()> = Mutex::new(());
 
+/// When a request has to give up. Every step of one has its own limit in guard.rs (15 s for an answer, two minutes
+/// for the question about the keyring's password, so there is time to type it), and other threads need no more than
+/// that (None). The window's own thread stands still meanwhile: never longer than 15 s.
+fn limit() -> Option<Instant> {
+    (std::thread::current().name() == Some("main")).then(|| Instant::now() + Duration::from_secs(15))
+}
+
 /// Runs a keyring call to the end on a runtime of its own (from any thread, also a Tokio worker: the
-/// shared runtime may have every worker waiting on the keyring). A keyring that never answers (or an
-/// unlock prompt nobody sees) must not leave the app waiting for ever.
-fn ask<T: Send + 'static>(fut: impl std::future::Future<Output = Result<T, ()>> + Send + 'static) -> Result<T, ()> {
+/// shared runtime may have every worker waiting on the keyring). Err also: not in time.
+fn ask<T: Send + 'static>(until: Option<Instant>, fut: impl std::future::Future<Output = Result<T, ()>> + Send + 'static) -> Result<T, ()> {
     std::thread::spawn(move || {
         let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(|_| ())?;
-        rt.block_on(async { tokio::time::timeout(std::time::Duration::from_secs(15), fut).await.map_err(|_| ())? })
+        rt.block_on(async {
+            match until {
+                Some(t) => tokio::time::timeout(t.saturating_duration_since(Instant::now()), fut).await.map_err(|_| ())?,
+                None => fut.await,
+            }
+        })
     })
     .join()
     .map_err(|_| ())?
@@ -36,15 +48,37 @@ fn ask<T: Send + 'static>(fut: impl std::future::Future<Output = Result<T, ()>> 
 
 const KIND: &str = "data-key";
 
-/// Ok(None): the keyring answered and has none. Err: it didn't answer, or what it has is no key.
-fn fetch() -> Result<Option<[u8; 32]>, ()> {
-    let all = ask(guard::keyring_all(crate::app_id(), KIND, None))?;
+/// The turn for a lookup. Another one may have it as long as the keyring's question is up. None: not in time.
+fn turn(until: Option<Instant>) -> Option<MutexGuard<'static, ()>> {
+    let Some(t) = until else { return Some(GETTING.lock().unwrap_or_else(|e| e.into_inner())) };
+    loop {
+        match GETTING.try_lock() {
+            Ok(g) => return Some(g),
+            Err(TryLockError::Poisoned(e)) => return Some(e.into_inner()),
+            Err(TryLockError::WouldBlock) if Instant::now() >= t => return None,
+            Err(TryLockError::WouldBlock) => std::thread::sleep(Duration::from_millis(20)),
+        }
+    }
+}
+
+/// Why there is no telling whether the keyring has the key.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NoAnswer {
+    /// The keyring didn't answer or refused: asking again can help.
+    Silent,
+    /// It answered, but what it keeps there isn't a key of ours: asking again doesn't change that.
+    NotAKey,
+}
+
+/// Ok(None): the keyring answered and has none.
+fn fetch(until: Option<Instant>) -> Result<Option<[u8; 32]>, NoAnswer> {
+    let all = ask(until, guard::keyring_all(crate::app_id(), KIND, None)).map_err(|_| NoAnswer::Silent)?;
     if all.is_empty() {
         return Ok(None);
     }
     let keys: Vec<[u8; 32]> = all.iter().filter_map(|b| b.as_slice().try_into().ok()).collect();
     let sealed = if keys.len() > 1 { super::store::sealed_now() } else { None };
-    right_one(&keys, sealed.as_deref()).map(Some).ok_or(())
+    right_one(&keys, sealed.as_deref()).map(Some).ok_or(NoAnswer::NotAKey)
 }
 
 /// Of several keys (two could be made at the same time) the one that opens the logs; when none does, or
@@ -55,27 +89,39 @@ fn right_one(keys: &[[u8; 32]], sealed: Option<&[u8]>) -> Option<[u8; 32]> {
 
 /// The data key; with [create], one is made when the keyring has none. Call on a worker thread.
 pub fn get(create: bool) -> Option<[u8; 32]> {
+    find(create).ok().flatten()
+}
+
+/// The same, telling "there is none" (Ok(None)) from "no answer".
+pub fn find(create: bool) -> Result<Option<[u8; 32]>, NoAnswer> {
     if crate::hook!("RIDECTRL_NO_KEYRING").ok().is_some() {
-        return None;
+        return Err(NoAnswer::Silent);
     }
-    let _getting = GETTING.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some(k) = *KEY.lock().unwrap() {
-        return Some(k);
+    let known = || *KEY.lock().unwrap();
+    if let Some(k) = known() {
+        return Ok(Some(k));
     }
-    let key = match fetch() {
-        Ok(None) if create => {
+    let until = limit();
+    let _getting = turn(until).ok_or(NoAnswer::Silent)?;
+    // (Found by the one before, perhaps.)
+    if let Some(k) = known() {
+        return Ok(Some(k));
+    }
+    let key = match fetch(until)? {
+        None if create => {
             let mut k = [0u8; 32];
             rand::thread_rng().fill_bytes(&mut k);
             // Only used once it's safely in the keyring; should there be another after all, that one stays.
-            let put = ask(guard::keyring(crate::app_id(), KIND, Secret::PutNew { label: "RideCtrl data key".into(), value: k.to_vec() }));
-            if put.is_ok() { fetch().ok().flatten() } else { None }
+            let put = ask(until, guard::keyring(crate::app_id(), KIND, Secret::PutNew { label: "RideCtrl data key".into(), value: k.to_vec() }));
+            put.map_err(|_| NoAnswer::Silent)?;
+            fetch(until)?
         }
-        found => found.ok().flatten(),
+        found => found,
     };
     if let Some(k) = key {
         *KEY.lock().unwrap() = Some(k);
     }
-    key
+    Ok(key)
 }
 
 /// Forgets the cached key, so the next [get] asks the keyring again ("Try again").
@@ -163,6 +209,30 @@ pub fn open(key: &[u8; 32], sealed: &[u8]) -> Option<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_window_waits_for_its_turn_only_so_long() {
+        let held = GETTING.lock().unwrap_or_else(|e| e.into_inner());
+        let t = Instant::now();
+        assert!(turn(Some(t + Duration::from_millis(200))).is_none());
+        assert!(t.elapsed() < Duration::from_secs(2));
+        drop(held);
+        assert!(turn(Some(Instant::now() + Duration::from_secs(5))).is_some());
+        assert!(turn(None).is_some());
+    }
+
+    #[test]
+    fn no_answer_in_time_is_none() {
+        let t = Instant::now();
+        let r: Result<u8, ()> = ask(Some(t + Duration::from_millis(200)), async {
+            std::future::pending::<()>().await;
+            Ok(1)
+        });
+        assert_eq!(r, Err(()));
+        assert!(t.elapsed() < Duration::from_secs(2));
+        // Without a limit it's waited for.
+        assert_eq!(ask(None, async { tokio::time::sleep(Duration::from_millis(300)).await; Ok(1u8) }), Ok(1));
+    }
 
     #[test]
     fn never_in_the_open_over_what_is_encrypted() {
