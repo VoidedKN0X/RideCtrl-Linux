@@ -90,6 +90,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.30" date="2026-12-30">
+      <description>
+        <p>With large text, the grey hint in an empty field stays whole: its letters get smaller or its text is shorter; before, its end was cut off. An empty checklist now says so on its edit page, where there was only a blank space. Checked on a Fairphone 6 with made-up data and a test build of the same code: updated from 1.0.29 with a PIN, PIN changed, after a restart the old one is refused and the new one opens, and the empty checklist opened. On a PC with the phone's system: every page in German and French at twice the text size, and 100 starts with and without a PIN. Not tried: turning the phone itself, a real finger.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/RideCtrl-Linux/releases/tag/v1.0.30</url>
+    </release>
     <release version="1.0.29" date="2026-12-30">
       <description>
         <p>With the phone on its side, the page for your PIN goes back to its top after a wrong PIN, so you see "Wrong PIN" or how long to wait. Before, that text stayed out of sight when you had scrolled down to the lower digits. When the phone asks for the keyring's password while the app is locked, you can type your PIN meanwhile: the page says that it waits and opens by itself once you've answered. While the keyring hasn't answered, your rides wait and come by themselves; "Start empty" is no longer offered then. "Try again" asks the keyring again. At normal text size the plate, the ratios in Tools and "Average" on Fuel economy stay on one line. The symbol in the first card on the You page keeps its square; it was drawn stretched. A picture with so many points that opening it could fill the phone's memory is left out. Checked on a Fairphone 6 with made-up data and a test build of the same code: updated from 1.0.28 with a PIN, a wrong PIN refused, PIN changed, after a restart the old one is refused and the new one opens. On a PC with the phone's system: the lock page on its side at two text sizes with wrong PINs, the wait and the right PIN, the PIN typed while the keyring's question is up, a keyring that answers late, the pages named above, and 100 starts with and without a PIN. Not tried: turning the phone itself, a real finger.</p>
