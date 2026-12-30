@@ -155,6 +155,7 @@ pub fn text(form: &Rc<Form>, label_text: &str, value: &str, max: usize, placehol
     e.update_property(&[gtk::accessible::Property::Label(label_text)]);
     if let Some(p) = placeholder {
         e.set_placeholder_text(Some(p));
+        crate::ui::hint::fits(&e);
     }
     limit(&e, max);
     b.append(&e);

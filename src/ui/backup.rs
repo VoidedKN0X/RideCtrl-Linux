@@ -492,7 +492,9 @@ fn confirm_restore(win: &Window, busy: &adw::Spinner, rb: ReadBackup) {
 /// Asks for a password (twice when setting one, at least 8 characters).
 fn password_dialog(win: &Window, title: &str, body: &str, twice: bool, on: impl Fn(String) + 'static) -> adw::AlertDialog {
     let first = adw::PasswordEntryRow::builder().title(t("Password")).build();
+    crate::ui::hint::fits(&first);
     let second = adw::PasswordEntryRow::builder().title(t("Password again")).build();
+    crate::ui::hint::fits(&second);
     let lb = gtk::ListBox::builder().css_classes(["boxed-list"]).selection_mode(gtk::SelectionMode::None).build();
     lb.append(&first);
     let mismatch = gtk::Label::builder().label(t("The passwords don't match")).css_classes(["error"]).visible(false).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).build();

@@ -518,7 +518,7 @@ pub fn checklist_edit_page(win: &Window, vid: &str) -> adw::NavigationPage {
         let items = stats::checklist_for(&data, &id);
         if items.is_empty() {
             let (w2, id2) = (w.clone(), id.clone());
-            col.append(&message_view("view-list-bullet-symbolic", t("Your checklist is empty. Add items with Edit checklist."), None, Some((t("Add item"), Box::new(move || add_item(&w2, &id2))))));
+            col.append(&message_view("view-list-bullet-symbolic", t("Your checklist is empty"), None, Some((t("Add item"), Box::new(move || add_item(&w2, &id2))))));
             return;
         }
         let (g, lb) = list_group(None, Some(t("Tap an item to rename it. Earlier checks keep the wording they were saved with.")));

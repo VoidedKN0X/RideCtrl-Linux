@@ -300,6 +300,7 @@ pub fn choice_sheet<T: Clone + PartialEq + 'static>(parent: &impl IsA<gtk::Widge
 /// A dialog with one text field (TextInputDialog).
 pub fn text_input_dialog(parent: &impl IsA<gtk::Widget>, title: &str, field: &str, confirm_label: &str, initial: &str, on: impl Fn(String) + 'static) {
     let e = adw::EntryRow::builder().title(field).text(initial).activates_default(true).build();
+    crate::ui::hint::fits(&e);
     let lb = gtk::ListBox::builder().css_classes(["boxed-list"]).selection_mode(gtk::SelectionMode::None).build();
     lb.append(&e);
     let d = adw::AlertDialog::new(Some(title), None);
