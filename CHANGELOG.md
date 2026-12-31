@@ -4,6 +4,12 @@ What changed in each release of RideCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.RideCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.32 (2026-12-31)
+
+**Fixed: a rare crash.** RideCtrl could, rarely, close by itself while a window to save a file closed.
+
+Checked on a PC with the phone's system and made-up vehicles: a CSV file saved, cancelled and replaced, and every page in German and French on a screen of 360 points. On the version before, whose editors and files are the same: every field of the editors (vehicle, fuel, maintenance, odometer, tyres, jetting, temperatures, mods, notes, documents) changed, saved and opened again, and a backup with a password made and restored. On a Fairphone 6: the update from 1.0.31 with a PIN, a wrong and the right PIN, five starts. Not tried: a file window on the phone itself.
+
 ## v1.0.31 (2026-12-30)
 
 "Forgot PIN?" now erases only once your phone's keyring is open. The keyring can ask for its password first, and that question can stay up for two minutes; before, your vehicles and settings were already deleted while it waited (found by reading). Close the question, leave it unanswered or answer the phone's own question with no, and nothing is touched: the page says the lock is still on. Checked on a Fairphone 6 with made-up data and a test build of the same code: updated from 1.0.30 with a PIN, a wrong PIN refused, the right one opens, five locked starts in a row, and "Forgot PIN?" to its end. On a PC with the phone's system: every file compared before and after for each of those answers, and every page in German and French on a window 360 px wide.
