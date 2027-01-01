@@ -1,4 +1,5 @@
 {
+"There is no time {time}.": "L’heure {time} n’existe pas.",
 "It isn't clear whether the new PIN was saved. Enter it again. Until that works, either PIN may open the app.": "Il n’est pas certain que le nouveau code PIN soit enregistré. Saisissez-le à nouveau. En attendant, l’un ou l’autre code peut ouvrir l’app.",
 "{n} photo couldn't be read and isn't in it. Keep an older backup that still has it.": "{n} photo n'a pas pu être lue et n'y figure pas. Gardez une sauvegarde plus ancienne qui la contient encore.",
 "{n} photos couldn't be read and aren't in it. Keep an older backup that still has them.": "{n} photos n'ont pas pu être lues et n'y figurent pas. Gardez une sauvegarde plus ancienne qui les contient encore.",

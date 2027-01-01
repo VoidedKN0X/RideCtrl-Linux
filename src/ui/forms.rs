@@ -14,6 +14,7 @@ use crate::data::date::{self, Date};
 use crate::data::model::{Part, PartUse};
 use crate::data::units::Fmt;
 use crate::i18n::{f, t};
+use crate::ui::number;
 use crate::ui::widgets::*;
 use crate::ui::window::Window;
 
@@ -367,18 +368,9 @@ pub fn date_time_field(form: &Rc<Form>, label_text: &str, ms: i64) -> Rc<Cell<i6
     b.connect_clicked(move |b| {
         let (d0, h0, m0) = date::local_parts(c.get());
         let Some(cal) = month_of(d0) else { return };
-        let hour = gtk::SpinButton::with_range(0.0, 23.0, 1.0);
-        hour.set_value(h0 as f64);
-        hour.set_orientation(gtk::Orientation::Vertical);
-        let minute = gtk::SpinButton::with_range(0.0, 59.0, 1.0);
-        minute.set_value(m0 as f64);
-        minute.set_orientation(gtk::Orientation::Vertical);
-        let fmt2 = |s: &gtk::SpinButton| {
-            s.set_text(&format!("{:02}", s.value() as i32));
-            glib::Propagation::Stop
-        };
-        hour.connect_output(fmt2);
-        minute.connect_output(fmt2);
+        let (hour, h) = number::clock(0.0, 23.0, h0 as f64);
+        let (minute, m) = number::clock(0.0, 59.0, m0 as f64);
+        [&hour, &minute].into_iter().for_each(crate::ui::passing::by);
         let time = hbox(8);
         time.set_halign(gtk::Align::Center);
         time.append(&hour);
@@ -392,12 +384,18 @@ pub fn date_time_field(form: &Rc<Form>, label_text: &str, ms: i64) -> Rc<Cell<i6
         d.add_responses(&[("cancel", t("Cancel")), ("ok", t("OK"))]);
         d.set_response_appearance("ok", adw::ResponseAppearance::Suggested);
         d.set_close_response("cancel");
+        let d2 = d.downgrade();
+        bx.append(&says_time(&h, &m, move |ok| {
+            if let Some(d) = d2.upgrade() {
+                d.set_response_enabled("ok", ok)
+            }
+        }));
         let (c2, v2, fm2, fmt3) = (c.clone(), v.clone(), fm.clone(), fmt.clone());
         d.connect_response(None, move |_, r| {
-            if r == "ok" {
+            if let ("ok", Ok((hour, minute))) = (r, number::time(&h, &m)) {
                 let dt = cal.date();
                 if let Some(day) = Date::new(dt.year(), dt.month() as u32, dt.day_of_month() as u32) {
-                    let ms = date::local_ms(day, hour.value() as u32, minute.value() as u32);
+                    let ms = date::local_ms(day, hour, minute);
                     c2.set(ms);
                     v2.set_label(&fmt3.date_time(ms));
                     fm2.changed();
@@ -408,6 +406,24 @@ pub fn date_time_field(form: &Rc<Form>, label_text: &str, ms: i64) -> Rc<Cell<i6
     });
     form.add(&outer);
     cell
+}
+
+/// Below the hour and the minute: why what stands there is no time. `ok` hears whether it is one.
+fn says_time(hour: &number::Field<gtk::SpinButton>, minute: &number::Field<gtk::SpinButton>, ok: impl Fn(bool) + 'static) -> gtk::Label {
+    let below = gtk::Label::builder().css_classes(["error"]).wrap(true).justify(gtk::Justification::Center).build();
+    let (h, m, l) = (hour.clone(), minute.clone(), below.clone());
+    let look = std::rc::Rc::new(move || {
+        let wrong = number::time(&h, &m).err();
+        l.set_visible(wrong.is_some());
+        l.set_label(&wrong.as_ref().map(|typed| crate::i18n::f("There is no time {time}.", &[("time", typed)])).unwrap_or_default());
+        ok(wrong.is_none());
+    });
+    look();
+    for field in [hour, minute] {
+        let look = look.clone();
+        field.on_change(move || look());
+    }
+    below
 }
 
 /// A choice field that opens a sheet with the options.

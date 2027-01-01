@@ -1,4 +1,5 @@
 {
+"There is no time {time}.": "De tijd {time} bestaat niet.",
 "It isn't clear whether the new PIN was saved. Enter it again. Until that works, either PIN may open the app.": "Het is niet duidelijk of de nieuwe pincode bewaard is. Voer ze opnieuw in. Tot dat lukt, kan elk van beide pincodes de app openen.",
 "{n} photo couldn't be read and isn't in it. Keep an older backup that still has it.": "{n} foto kon niet gelezen worden en zit er niet in. Bewaar een oudere back-up die ze nog heeft.",
 "{n} photos couldn't be read and aren't in it. Keep an older backup that still has them.": "{n} foto's konden niet gelezen worden en zitten er niet in. Bewaar een oudere back-up die ze nog heeft.",
