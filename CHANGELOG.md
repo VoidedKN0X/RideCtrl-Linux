@@ -4,6 +4,18 @@ What changed in each release of RideCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.RideCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.33 (2027-01-02)
+
+**Fixed**
+
+- With the phone on its side and the keyboard open there is only a low strip left for the app. The field you type in now stays in sight there in more cases, also with very large text
+- Date and time: a number that can't be is now marked, and the app says what it can be. Before, the old number was kept without a word. An hour like 99 can no longer be saved
+- A finger that goes up or down over a number field scrolls the page and leaves the number alone. A tap on the field opens the on-screen keyboard
+- A file of the app that is read at the very moment it is saved for the first time no longer counts as damaged
+- A newer library for the connection with the phone's keyring, where the app keeps its keys
+
+Tested on a PC with the phone's system and made-up vehicles: fuel added and found again in the log and in the consumption, right and wrong times; 400 starts with and without a PIN. On a Fairphone 6: the update from 1.0.32 with a PIN, the vehicles kept, a wrong and the right PIN, five starts while locked. Not tried: long use.
+
 ## v1.0.32 (2026-12-31)
 
 **Fixed: a rare crash.** RideCtrl could, rarely, close by itself while a window to save a file closed.
